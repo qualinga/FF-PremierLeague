@@ -1,6 +1,6 @@
-# Premier League · Saison 2026
+# Premier League
 
-Rückblick-App der Fantasy-Liga. Live: https://qualinga.github.io/FF-PremierLeague2026/
+App der Fantasy-Liga, Saisons 2024 bis 2026. Projektstand und offene Punkte: [STATUS.md](STATUS.md). Live: https://qualinga.github.io/FF-PremierLeague/
 
 ## Aufbau
 
@@ -8,13 +8,18 @@ Rückblick-App der Fantasy-Liga. Live: https://qualinga.github.io/FF-PremierLeag
 |---|---|---|
 | `src/template.html` | Design und Funktionen | ja |
 | `src/info.js` | Infotexte | ja |
-| `src/data.json` | Saisondaten, Awards, Teamlogos | nur gezielt |
+| `src/data.json` | Saison 2026, Awards, Teamlogos | nur gezielt |
+| `src/data-JAHR.json` | Vorjahre (aus `history.py`) | nein |
+| `src/teams.json` | Coach und Motto je Team | ja |
+| `src/hall.json` | Hall of Fame | ja |
+| `update.py`, `history.py` | Daten von Sleeper holen | selten |
+| `tools/alt/` | alte Spielzug-Skripte als Vorlage | nein |
 | `src/fonts.css` | eingebettete Schriften | nein |
 | `assets/` | Original-Logo | ja |
 | `docs/` | fertige App, wird veröffentlicht | nur Icons und manifest.json |
-| `build.py` | baut `docs/index.html` aus `src/` | selten |
+| `build.py` | baut eine Seite je Saison in `docs/` | selten |
 
-`docs/index.html` nie direkt bearbeiten, sie wird beim Bauen überschrieben.
+Die HTML-Dateien in `docs/` nie direkt bearbeiten, sie werden beim Bauen überschrieben.
 
 ## Ablauf
 
