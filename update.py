@@ -41,7 +41,14 @@ def main():
         print("Noch keine fertige Spielwoche.")
         return
 
-    meta = get("players/nfl")
+    new = compute(lid, league, n, old, get("players/nfl"))
+    save(FILE, old, new, f"Daten bis Woche {n} aktualisiert.")
+
+
+def compute(lid, league, n, old, meta, team=None):
+    """team: ordnet Sleeper-Kadernummern den Teamnummern der App zu."""
+    season = league["season"]
+    team = team or {i: i - 1 for i in range(1, 11)}
     score = league["scoring_settings"]
     weeks_raw = range(1, n + 1)
     matchups = {w: get(f"league/{lid}/matchups/{w}") for w in weeks_raw}
@@ -72,13 +79,13 @@ def main():
         games = collections.defaultdict(list)
         for m in matchups[w]:
             games[m["matchup_id"]].append({
-                "t": m["roster_id"] - 1, "pts": round(m["points"], 2),
+                "t": team[m["roster_id"]], "pts": round(m["points"], 2),
                 "s": [pl(x) for x in m["starters"] if x != "0"],
                 "b": [pl(x) for x in m["players"] if x not in m["starters"]]})
         weeks.append([games[k] for k in sorted(games)])
 
     draft_id = get(f"league/{lid}/drafts")[0]["draft_id"]
-    draft = [{"n": p["pick_no"], "r": p["round"], "t": p["roster_id"] - 1, "id": pl(p["player_id"])}
+    draft = [{"n": p["pick_no"], "r": p["round"], "t": team[p["roster_id"]], "id": pl(p["player_id"])}
              for p in get(f"draft/{draft_id}/picks")]
 
     # beste Aufstellung je Woche: aus allen Spielern und nur aus freien
@@ -134,7 +141,7 @@ def main():
     tm = [dict.fromkeys(keys, 0) for _ in range(10)]
     for w in weeks_raw:
         for m in matchups[w]:
-            t = tm[m["roster_id"] - 1]
+            t = tm[team[m["roster_id"]]]
             for i in m["starters"]:
                 s = stats[w].get(i, {})
                 g = lambda k: s.get(k, 0)
@@ -159,15 +166,18 @@ def main():
     pk = dict(old["pk"])
     pk["pts"] = [[round(v, 1), i, t, ""] for (i, t), v in sorted(own.items(), key=lambda x: -x[1])[:10]]
 
-    new = dict(old, weeks=weeks, players=players, draft=draft, stars=stars, ps=ps, tm=tm, pk=pk)
+    return dict(old, weeks=weeks, players=players, draft=draft, stars=stars, ps=ps, tm=tm, pk=pk)
+
+
+def save(path, old, new, message):
     norm = lambda d: json.loads(json.dumps({k: v for k, v in d.items() if k != "updated"}))
     if norm(new) == norm(old):
         print("Keine Änderungen.")
         return
     new["updated"] = datetime.date.today().strftime("%d.%m.%Y")
     text = json.dumps(new, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    FILE.write_text(text, encoding="utf-8")
-    print(f"Daten bis Woche {n} aktualisiert.")
+    path.write_text(text, encoding="utf-8")
+    print(message)
 
 
 if __name__ == "__main__":

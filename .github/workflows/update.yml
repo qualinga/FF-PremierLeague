@@ -26,6 +26,6 @@ jobs:
           python3 build.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Daten automatisch aktualisiert" src/data.json docs/index.html
+          git commit -m "Daten automatisch aktualisiert" src/data.json docs/*.html
           git push
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
