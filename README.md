@@ -27,4 +27,11 @@ Rückblick-App der Fantasy-Liga. Live: https://qualinga.github.io/FF-PremierLeag
 
 `docs/` ist eine reine statische Website und läuft bei jedem Webhoster (z. B. Netlify, Vercel, Cloudflare Pages).
 
-Nicht enthalten: das Abholen neuer Daten. Die Regular Season ist als fertiger Stand in `data.json` gespeichert.
+## Automatische Updates
+
+`update.py` holt die Daten von Sleeper, der Ablauf `.github/workflows/update.yml` startet es dienstags und donnerstags.
+Die Liga-ID steht nicht im Code, sondern bei GitHub unter Settings → Secrets and variables → Actions als `SLEEPER_LEAGUE_ID`.
+
+Noch nicht automatisch: Awards, Folientexte, Redzone-/Stopp-Werte und der Wechsel auf eine neue Saison.
+
+Nach einem automatischen Update zuerst in GitHub Desktop "Fetch origin" und "Pull", dann erst selbst ändern.

@@ -1,0 +1,31 @@
+name: Daten aktualisieren
+
+on:
+  schedule:
+    - cron: "23 14 * * 2,4"   # Dienstag und Donnerstag, 14:23 UTC
+  workflow_dispatch:            # Knopf "Run workflow" bei GitHub
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Daten holen
+        env:
+          SLEEPER_LEAGUE_ID: ${{ secrets.SLEEPER_LEAGUE_ID }}
+        run: python3 update.py
+      - name: App bauen und veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data.json; then exit 0; fi
+          python3 build.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Daten automatisch aktualisiert" src/data.json docs/index.html
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
