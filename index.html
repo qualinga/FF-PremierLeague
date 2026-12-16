@@ -109,7 +109,7 @@ const awardCard=a=>`<div class="card aw ${a.bad?'bad':''} row" role="button" tab
 
 
 const V={},S={team:'Saison',cat:'Baukasten',week:0,a:0,b:3,pos:'Alle',q:'',aw:'Alle',at:-1,quiz:-1,score:0,asked:0,pl:null,sim:null,plan:0};
-V.home=()=>`<div class="hero"><img src="${D.logos[10]}" alt="Premier League Logo"><p class="eye">Saison 2026 · Regular Season</p><h1>Premier League</h1><p class="mut">Tipp auf dein Team.</p></div><div class="grid">${order(T).map(x=>`<button class="tb" data-team="${x.t}" ${tc(x.t)}>${rp(x.rank)}<img src="${D.logos[x.t]}" alt=""><b>${esc(x.n)}</b><span class="mut">${x.W}–${x.L} · <span class="${x.rank<=6?'g':'o'}">${x.rank<=6?'Playoffs':'Flöten-Bowl'}</span></span></button>`).join('')}${['stars','willi'].map(k=>`<button class="tb" data-fan="${k}" style="--t:${k==='stars'?'#c99a1e':'#1f9bb5'}">${LOGO[k]}<b>${k==='stars'?'Traumelf':'Waiver-Willi'}</b><span class="mut">${k==='stars'?'Die All-Stars jeder Woche':'Der elfte Manager'}</span></button>`).join('')}</div>`;
+V.home=()=>`<div class="hero"><img src="${D.logos[10]}" alt="Premier League Logo"><p class="eye">Saison 2026 · Regular Season</p><h1>Premier League</h1><p class="mut">Tipp auf dein Team.</p></div><div class="grid">${order(T).map(x=>`<button class="tb" data-team="${x.t}" ${tc(x.t)}>${rp(x.rank)}<img src="${D.logos[x.t]}" alt=""><b>${esc(x.n)}</b><span class="mut">${x.W}–${x.L} · <span class="${x.rank<=6?'g':'o'}">${x.rank<=6?'Playoffs':'Flöten-Bowl'}</span></span></button>`).join('')}${['stars','willi'].map(k=>`<button class="tb" data-fan="${k}" style="--t:${k==='stars'?'#c99a1e':'#1f9bb5'}">${LOGO[k]}<b>${k==='stars'?'Pro Bowler':'Waiver-Willi'}</b><span class="mut">${k==='stars'?'Die Besten jeder Woche':'Der elfte Manager'}</span></button>`).join('')}</div>`;
 V.team=()=>{if(me<0)return V.home();const x=T[me],aw=D.awards.filter(a=>a.team===me),sub=S.team;
 let h=`<div class="hero team" ${tc(me)}><img src="${D.logos[me]}" alt="Logo ${esc(x.n)}" style="width:150px;height:150px;border-radius:50%"><h1>${esc(x.n)}</h1><p class="${x.rank<=6?'g':'o'}"><b>${x.rank<=6?'Playoffs':'Flöten-Bowl'}</b></p></div>
 <div class="stat tiles6"><div><b>${rp(x.rank,x.rank+'.')}</b><span>Platz</span></div><div><b>${x.W}–${x.L}</b><span>Bilanz</span></div><div><b>${f(x.pf)}</b><span>Punkte</span></div><div><b>${f(x.pa)}</b><span>Gegnerpunkte</span></div><div><b>${x.all}–${126-x.all}</b><span>Gegen alle</span></div><div><b><span class="g">${aw.filter(a=>!a.bad).length}</span> / <span class="o">${aw.filter(a=>a.bad).length}</span></b><span>Awards</span></div></div><p class="mut" style="text-align:center">Kachel antippen für Erklärung.</p>${chips(['Saison','Spiele','Draft','Awards','Überall'].map(v=>[v,v]),sub,'sub')}`;
@@ -136,11 +136,57 @@ else{const a=D.awards.filter(q=>q.team===S.at),g=a.filter(q=>!q.bad).length;h+=`
 return h+(list.map(awardCard).join('')||'<p class="mut">Hier gibt es keinen Award. Auch eine Leistung.</p>')}
 if(S.quiz<0)S.quiz=Math.random()*D.awards.length|0;const a=D.awards[S.quiz];
 return h+`<p class="mut">Richtig: ${S.score} von ${S.asked}</p><div class="card aw ${a.bad?'bad':''}"><h2 class="${a.bad?'o':'g'}">${esc(nick(a.title))}</h2><p>${esc(a.cat)}. Wer hat den Award?</p></div><div class="grid">${N.map((n,i)=>`<button class="tb" data-guess="${i}" ${tc(i)}>${lg(i,48)}<span>${esc(n)}</span></button>`).join('')}</div><div id="res" aria-live="polite"></div>`};
-V.stats=()=>{const cats=['Baukasten',...new Set(D.slides.map(s=>s.c)),'Simulator'];let h=`<h2>Alle Statistiken</h2>${chips(cats.map(c=>[c,c]),S.cat,'cat')}<p class="mut">Spalte antippen zum Sortieren.${me>=0?' Dein Team ist in Tabellen markiert.':''}</p>`;
+V.stats=()=>{const cats=['Notable Stats','Spielplan-Check','Baukasten',...new Set(D.slides.map(s=>s.c)),'Simulator'];let h=`<h2>Alle Statistiken</h2>${chips(cats.map(c=>[c,c]),S.cat,'cat')}<p class="mut">Spalte antippen zum Sortieren.${me>=0?' Dein Team ist in Tabellen markiert.':''}</p>`;
+if(S.cat==='Notable Stats')return h+notable();
+if(S.cat==='Spielplan-Check')return h+planCheck();
 if(S.cat==='Baukasten')return h+builder();
 if(S.cat==='Simulator'){const t=S.sim??Math.max(me,0),p=S.plan,r=rec(t,p),tab=order(T.map(x=>x.t===t?{...x,W:r.W,L:r.L}:x));
 return h+`<h3>Was wäre, wenn …</h3><p class="mut">Dein Team mit dem Spielplan eines anderen Teams.</p><p class="eye">Team</p>${teamSelect('st',t)}<p class="eye">spielt den Plan von</p>${teamSelect('sp',p)}<div class="stat" style="margin-top:12px"><div><b>${T[t].W}–${T[t].L}</b><span>Echt</span></div><div><b class="${r.W>T[t].W?'g':r.W<T[t].W?'o':''}">${r.W}–${r.L}</b><span>Simuliert</span></div><div><b>${rp(tab.findIndex(x=>x.t===t)+1,tab.findIndex(x=>x.t===t)+1+'.')}</b><span>Platz (echt ${T[t].rank}.)</span></div></div>${r.res.map((q,w)=>`<div class="card row">${lg(q.o)}<span>W${w+1} vs ${esc(N[q.o])}</span><b class="${q.win?'g':'o'}">${f(q.a)} : ${f(q.b)}</b></div>`).join('')}<p class="mut">Nur dein Spielplan ändert sich, alle anderen Bilanzen bleiben gleich.</p>`}
 return h+D.slides.filter(s=>s.c===S.cat).map(s=>`<details class="card"${S.open===s.id?' open':''} data-s="${s.id}"><summary><p class="eye">${esc(s.e)}</p><h3>${esc(s.h)} ▾</h3></summary><button data-help="${s.id}">ⓘ Was bedeutet das?</button>${s.b}</details>`).join('')};
+
+
+/* schedule check and notable stats, all computed from the weekly data */
+const tn=t=>`${lg(t,22)} ${esc(N[t])}`;
+/* wildest of all 10! = 3,628,800 draws with the league's own schedule pattern (computed offline, sch.c):
+   most teams changing playoff status, then most places moved. DRAW[x] = team that gets slot x of the real schedule. */
+const DRAW=[1,0,5,9,8,3,2,7,4,6];
+function wildDraw(){const weeks=D.weeks.map(ms=>ms.map(([a,b])=>[DRAW[a.t],DRAW[b.t]])),W=N.map(()=>0),pts=(t,w)=>G[t][w].me.pts;
+weeks.forEach((ms,w)=>ms.forEach(([a,b])=>W[pts(a,w)>pts(b,w)?a:b]++));
+return{weeks,tab:order(T.map(x=>({...x,W:W[x.t],L:14-W[x.t]}))).map((x,i)=>({...x,nr:i+1}))}}
+function planCheck(){const M=N.map((_,t)=>N.map((_,p)=>rec(t,p).W)),ids=order(T).map(x=>x.t),X=wildDraw(),po=x=>x<=6;
+const inn=X.tab.filter(x=>po(x.nr)&&!po(x.rank)),out=X.tab.filter(x=>!po(x.nr)&&po(x.rank)),moved=X.tab.filter(x=>x.nr!==x.rank).length;
+return `<h3>Siege mit jedem Spielplan</h3><p class="mut">Zeile = dein Team, Spalte = wessen Spielplan. Grün heißt mehr Siege als in echt, orange weniger, umrandet ist der echte Wert. Zur Seite wischen.</p><div class="scroll"><table><tr><th>Team</th>${ids.map(p=>`<th title="${esc(N[p])}">${lg(p,26)}</th>`).join('')}</tr>${ids.map(t=>`<tr${t===me?' class="me"':''}><td style="white-space:nowrap">${esc(N[t])}</td>${ids.map(p=>{const v=M[t][p];return `<td style="text-align:center${p===t?';outline:2px solid #ffffff88;outline-offset:-3px':''}"><b class="${v>T[t].W?'g':v<T[t].W?'o':''}">${v}</b></td>`}).join('')}</tr>`).join('')}</table></div>
+<div class="box">${ids.map(t=>{const hi=Math.max(...M[t]),lo=Math.min(...M[t]);return `<div class="row">${lg(t)}<span>${esc(N[t])}<br><span class="mut">echt ${T[t].W} Siege</span></span><b class="g">max ${hi}</b><b class="o">min ${lo}</b></div>`}).join('')}</div>
+<h3>Die wildeste Auslosung</h3><div class="card"><p style="margin-top:0"><b>${inn.length} Playoff-Plätze wechseln, ${moved} von 10 Teams stehen woanders.</b></p><p><span class="g">Neu drin:</span> ${inn.map(x=>esc(x.n)).join(', ')}<br><span class="o">Raus:</span> ${out.map(x=>esc(x.n)).join(', ')}</p><p class="mut">Gleiche Wochenpunkte, komplett neue Auslosung nach eurem Spielplan-Muster (jeder gegen jeden, Woche 10–14 wiederholt 1–5). Aus allen 3.628.800 Möglichkeiten ist das die extremste, also kein wahrscheinlicher Verlauf.</p></div><div class="scroll"><table><tr><th>Platz</th><th>Team</th><th>Bilanz</th><th>Vorher</th></tr>${X.tab.map(x=>{const d=x.rank-x.nr;return `<tr${x.t===me?' class="me"':''}><td>${x.nr}.</td><td>${esc(x.n)}</td><td>${x.W}–${x.L}</td><td style="white-space:nowrap">${rp(x.rank,x.rank+'.')} ${d>0?`<b class="g">▲${d}</b>`:d<0?`<b class="o">▼${-d}</b>`:''}</td></tr>`}).join('')}</table></div><h3>Die Spieltage dieser Auslosung</h3>${X.weeks.map((ms,w)=>`<details class="card"><summary><b>Woche ${w+1}</b> ▾</summary>${ms.map(([a,b])=>{const x=G[a][w].me.pts,y=G[b][w].me.pts;return `<div style="padding:6px 0;border-bottom:1px solid var(--line)">${[[a,x,y],[b,y,x]].map(([t,u,v])=>`<div class="row">${lg(t,22)}<span>${esc(N[t])}</span><b class="${u>v?'g':'o'}">${f(u,2)}</b></div>`).join('')}</div>`}).join('')}</details>`).join('')}`}
+function bestLineup(g,w){let pool=[...g.s,...g.b].map(i=>({p:P[i].p,v:P[i].w[w]})).sort((a,b)=>b.v-a.v),sum=0;for(const slot of ['QB','RB','RB','WR','WR','TE','K','DEF','FLEX']){const k=pool.findIndex(x=>slot==='FLEX'?['RB','WR','TE'].includes(x.p):x.p===slot);if(k>=0){sum+=pool[k].v;pool.splice(k,1)}}return sum}
+function notable(){const A=[];G.forEach((gs,t)=>gs.forEach((g,w)=>A.push({t,w,pts:g.me.pts,o:g.op.t,op:g.op.pts,d:g.me.pts-g.op.pts,best:bestLineup(g.me,w),g:g.me})));
+const top=(l,fn)=>l.slice().sort((a,b)=>fn(b)-fn(a))[0];const win=A.filter(x=>x.d>0),los=A.filter(x=>x.d<0);
+const card=(h,t,big,txt,c='')=>`<div class="card row">${lg(t,44)}<span><span class="eye">${h}</span><br><b class="${c}">${big}</b><br><b>${esc(N[t])}</b><br><span class="mut">${txt}</span></span></div>`;
+const vs=x=>`Woche ${x.w+1}: ${f(x.pts,2)} zu ${f(x.op,2)} gegen ${esc(N[x.o])}`;
+const a=top(los,x=>x.pts),b=top(win,x=>-x.pts),c=top(win,x=>x.d),d=top(win,x=>-x.d);
+const bench=top(A.flatMap(x=>x.g.b.map(i=>({...x,i,v:P[i].w[x.w]}))),x=>x.v);
+const neg=A.flatMap(x=>x.g.s.filter(i=>P[i].w[x.w]<0).map(i=>({...x,i,v:P[i].w[x.w]}))),worst=top(neg,x=>-x.v);
+const left=top(A,x=>x.best-x.pts);const thrown=N.map((_,t)=>({t,n:los.filter(x=>x.t===t&&x.best>x.op).length,left:A.filter(x=>x.t===t).reduce((s,x)=>s+x.best-x.pts,0)}));const th=top(thrown,x=>x.n*1e5+x.left),coach=top(thrown,x=>-x.left);
+const sd=N.map((_,t)=>{const v=G[t].map(g=>g.me.pts),m=v.reduce((s,x)=>s+x,0)/14;return{t,s:Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/14),lo:Math.min(...v),hi:Math.max(...v)}});const st=top(sd,x=>-x.s),wi=top(sd,x=>x.s);
+const used=N.map((_,t)=>({t,n:new Set(G[t].flatMap(g=>g.me.s)).size})),many=top(used,x=>x.n),few=top(used,x=>-x.n);
+const free=Object.keys(P).filter(i=>!D.draft.some(q=>q.id===i)&&G.some(gs=>gs.some(g=>g.me.s.includes(i)))).map(i=>{const k=G.map(gs=>gs.filter(g=>g.me.s.includes(i)).reduce((s,g)=>s+g.me.pts*0+P[i].w[gs.indexOf(g)],0));return{i,t:k.indexOf(Math.max(...k)),v:P[i].tot}});const fr=top(free,x=>x.v);
+const trav=top(Object.keys(P).map(i=>({i,ts:[...new Set(D.weeks.flatMap(ms=>ms.flat().filter(g=>g.s.includes(i)||g.b.includes(i)).map(g=>g.t)))]})),x=>x.ts.length);
+const nm=i=>esc(P[i].n);
+return `<p class="mut">Kurioses aus Woche 1–14.</p>`+
+card('Pech des Jahres',a.t,`${f(a.pts,2)} Punkte und verloren`,vs(a),'o')+
+card('Dreistester Sieg',b.t,`${f(b.pts,2)} Punkte und gewonnen`,vs(b),'g')+
+card('Höchster Sieg',c.t,`${f(c.d,2)} Punkte Vorsprung`,vs(c),'g')+
+card('Knappster Sieg',d.t,`${f(d.d,2)} Punkte Vorsprung`,vs(d),'g')+
+card('Verschenkte Siege',th.t,`${th.n} Niederlagen wären vermeidbar gewesen`,'Mit der bestmöglichen Aufstellung aus dem eigenen Kader, im Nachhinein gerechnet.','o')+
+card('Bester Aufsteller',coach.t,`Nur ${f(coach.left)} Punkte liegen gelassen`,'Summe über 14 Wochen gegenüber der bestmöglichen Aufstellung.','g')+
+card('Teuerste Aufstellung',left.t,`${f(left.best-left.pts)} Punkte auf der Bank gelassen`,`Woche ${left.w+1}: ${f(left.pts)} gespielt, ${f(left.best)} wären drin gewesen.`,'o')+
+card('Bankdrücker des Jahres',bench.t,`${nm(bench.i)}: ${f(bench.v,2)} Punkte`,`Woche ${bench.w+1}, saß auf der Bank.`,'o')+
+(worst?card('Minusgeschäft',worst.t,`${nm(worst.i)}: ${f(worst.v,2)} Punkte`,`Woche ${worst.w+1} in der Startelf. Insgesamt gab es ${neg.length} Starts mit Minuspunkten.`,'o'):'')+
+card('Das Metronom',st.t,`Zwischen ${f(st.lo)} und ${f(st.hi)} Punkten`,'Die gleichmäßigsten Wochenergebnisse der Liga.')+
+card('Die Wundertüte',wi.t,`Zwischen ${f(wi.lo)} und ${f(wi.hi)} Punkten`,'Die stärksten Schwankungen der Liga.')+
+card('Durchlauferhitzer',many.t,`${many.n} verschiedene Starter`,`Am treuesten war ${esc(N[few.t])} mit ${few.n}.`)+
+card('Fund vom Wühltisch',fr.t,`${nm(fr.i)}: ${f(fr.v)} Punkte`,'Von niemandem gedraftet und trotzdem der punktbeste nachverpflichtete Starter.','g')+
+card('Wandervogel',trav.ts[trav.ts.length-1],`${nm(trav.i)}: ${trav.ts.length} Teams`,`Stand im Kader von: ${trav.ts.map(t=>esc(N[t])).join(', ')}.`)}
 
 const star=(x,y,r)=>Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.42:r;return (x+q*Math.cos(a)).toFixed(1)+','+(y+q*Math.sin(a)).toFixed(1)}).join(' ');
 const LOGO={stars:`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#2a1d5c"/><circle cx="50" cy="50" r="45" fill="none" stroke="#f6c945" stroke-width="3"/><polygon points="${star(50,45,29)}" fill="#f6c945"/><polygon points="${star(24,70,7)}" fill="#fff"/><polygon points="${star(50,81,7)}" fill="#fff"/><polygon points="${star(76,70,7)}" fill="#fff"/></svg>`,
@@ -281,7 +327,7 @@ V.detail=()=>{const a=D.awards[S.det],r=rankOf(a.title),s=D.slides.find(s=>s.id=
 const perf=(ids,w)=>ids.reduce((s,[,i])=>s+P[i].w[w],0);
 const starList=(ids,w)=>ids.map(([slot,i])=>{const o=D.weeks[w].flat().find(g=>g.s.includes(i)||g.b.includes(i));return `<div class="row" data-pl="${i}" style="padding:4px 0">${o?lg(o.t,24):'<span style="width:24px;text-align:center">✦</span>'}<span><span class="mut">${slot}</span> ${esc(P[i].n)}<br><span class="mut">${o?esc(N[o.t])+(o.s.includes(i)?' · Startelf':' · Bank'):'war frei verfügbar'}</span></span><b>${f(P[i].w[w],2)}</b></div>`}).join('');
 V.stars=()=>{const m=S.mode||'stars',w=S.sw||0,key=m==='stars'?'all':'free';const sc=D.stars.map((s,i)=>perf(s[key],i));
-let h=`<div class="hero tb">${LOGO[m]}</div><h2 style="text-align:center">${m==='stars'?'Traumelf':'Waiver-Willi'}</h2><div class="chips"><button data-mode="stars" class="${m==='stars'?'on':''}">Traumelf der Woche</button><button data-mode="willi" class="${m==='willi'?'on':''}">Waiver-Willi</button></div>`;
+let h=`<div class="hero tb">${LOGO[m]}</div><h2 style="text-align:center">${m==='stars'?'Pro Bowler':'Waiver-Willi'}</h2><div class="chips"><button data-mode="stars" class="${m==='stars'?'on':''}">Pro Bowler der Woche</button><button data-mode="willi" class="${m==='willi'?'on':''}">Waiver-Willi</button></div>`;
 h+=m==='stars'?'<p class="mut">Die punktbeste mögliche Aufstellung jeder Woche aus allen NFL-Spielern, egal ob gedraftet oder frei. Mehr ging nicht. Erst im Nachhinein bekannt.</p>':'<div class="card"><h3>Der elfte Manager</h3><p>Waiver-Willi stellt jede Woche nur aus Spielern auf, die in keinem Kader standen. Er weiß allerdings vorher, wer punktet.</p></div>';
 h+=`<div class="chips">${sc.map((_,i)=>`<button data-sw="${i}" class="${i===w?'on':''}">W${i+1}</button>`).join('')}</div><div class="box"><div class="row"><h3>Woche ${w+1}</h3><b class="num">${f(sc[w],2)}</b></div>${starList(D.stars[w][key],w)}</div>`;
 const res=D.weeks[w].flat().slice().sort((a,b)=>b.pts-a.pts);
@@ -303,7 +349,7 @@ const d=Q.m==0?1:rows.some(r=>r.v%1)?1:0;
 return `<h3>${esc(D.mk[Q.m][1])} · Woche ${ws[0]+1}${ws.length>1?'–'+(+b+1):''}</h3><table><tr><th>#</th><th>${Q.by==='team'?'Team':'Spieler'}</th><th>Wert</th></tr>${rows.map((r,n)=>`<tr${r.t===me?' class="me"':''}><td>${r.t!==undefined?rp(1+rows.filter(o=>(['fum','fuml','int'].includes(D.mk[Q.m][0])?o.v<r.v:o.v>r.v)).length,n+1):n+1}</td><td${r.i?` data-pl="${r.i}"`:''}>${r.t!==undefined?lg(r.t):''}${esc(r.name)}</td><td>${f(r.v,d)}</td></tr>`).join('')||'<tr><td colspan="3">Keine Werte.</td></tr>'}</table>`}
 const wa=()=>'https://wa.me/?text='+encodeURIComponent('Statistik-Wunsch für den Saisonrückblick: '+Q.wish);
 function builder(){const weeks=D.weeks.map((_,i)=>[i,'Woche '+(i+1)]);
-return `<div class="box"><h3>Bau dir deine Statistik</h3><p class="mut">Spieler-Ranglisten umfassen alle, die in einem Kader oder einer Traumelf-Aufstellung waren, mit ihren NFL-Werten.</p>${sel('m',D.mk.map((m,i)=>[i,m[1]]),'Was')}${sel('by',[['team','Teams'],['player','Spieler (Top 25)']],'Rangliste für')}${sel('pos',['Alle','QB','RB','WR','TE','K','DEF'].map(v=>[v,v]),'Position')}<div class="row">${sel('from',weeks,'Von')}${sel('to',weeks,'Bis')}</div>${Q.by==='team'?sel('slot',[['s','Startelf'],['b','Bank'],['all','Ganzer Kader']],'Wer zählt')+sel('low',[[false,'Meiste zuerst'],[true,'Wenigste zuerst']],'Reihenfolge'):''}</div><div id="qres" class="scroll">${result()}</div><div class="box"><h3>Statistik wünschen</h3><p class="mut">Fehlt etwas? Schreib es auf und schick es per WhatsApp an Chris.</p><input id="wish" placeholder="z. B. Punkte nach Wochentag" aria-label="Dein Wunsch" value="${esc(Q.wish)}"><p><a id="walink" href="${wa()}" target="_blank" rel="noopener"><button class="on" style="width:100%">Per WhatsApp senden</button></a></p></div>`}
+return `<div class="box"><h3>Bau dir deine Statistik</h3><p class="mut">Spieler-Ranglisten umfassen alle, die in einem Kader oder einer Pro-Bowler-Aufstellung waren, mit ihren NFL-Werten.</p>${sel('m',D.mk.map((m,i)=>[i,m[1]]),'Was')}${sel('by',[['team','Teams'],['player','Spieler (Top 25)']],'Rangliste für')}${sel('pos',['Alle','QB','RB','WR','TE','K','DEF'].map(v=>[v,v]),'Position')}<div class="row">${sel('from',weeks,'Von')}${sel('to',weeks,'Bis')}</div>${Q.by==='team'?sel('slot',[['s','Startelf'],['b','Bank'],['all','Ganzer Kader']],'Wer zählt')+sel('low',[[false,'Meiste zuerst'],[true,'Wenigste zuerst']],'Reihenfolge'):''}</div><div id="qres" class="scroll">${result()}</div><div class="box"><h3>Statistik wünschen</h3><p class="mut">Fehlt etwas? Schreib es auf und schick es per WhatsApp an Chris.</p><input id="wish" placeholder="z. B. Punkte nach Wochentag" aria-label="Dein Wunsch" value="${esc(Q.wish)}"><p><a id="walink" href="${wa()}" target="_blank" rel="noopener"><button class="on" style="width:100%">Per WhatsApp senden</button></a></p></div>`}
 function decorate(){document.querySelectorAll('#app .tiles6>div:not([data-tile])').forEach((e,i)=>{e.dataset.tile=i;e.style.cursor='pointer';e.querySelector(':scope>span').insertAdjacentHTML('beforeend',' ⓘ')});document.querySelectorAll('#app table,#sheet table').forEach(t=>{if(!t.parentElement.classList.contains('scroll')){const w=document.createElement('div');w.className='scroll';t.before(w);w.append(t)}
 const head=[...(t.rows[0]?.cells||[])].map(c=>c.textContent.trim());
 t.querySelectorAll('tr').forEach(r=>{[...r.cells].forEach((c,k)=>{if(c.querySelector('.rp'))return;let m;const x=c.textContent.trim();
@@ -312,8 +358,42 @@ if(k===0&&['#','Platz'].includes(head[0])&&(m=x.match(/^(\d+)\.?$/))){c.classNam
 if(m=x.match(/^(.*·\s*)(\d+)\.$/)){c.className='';c.innerHTML=esc(m[1].replace(/·\s*$/,''))+rp(+m[2],m[2]+'.');return}
 if(m=x.match(/^(\d+)\.( .*)$/)){c.className='';c.innerHTML=rp(+m[1],m[1]+'.')+esc(m[2])}});[...r.cells].slice(0,3).forEach(c=>{const i=N.indexOf(c.textContent.trim().replace(/^\d+\.\s*/,''));if(i>=0&&!c.querySelector('img')){c.insertAdjacentHTML('afterbegin',lg(i));if(i===(c.closest('#sheet')||view==='detail'||view==='ttable'?S.hl:me))r.classList.add('me')}})})})}
 let view='home';
-const tabs=[['home','⌂','Start'],['team','★','Team'],['duell','⇄','Duell'],['wochen','▦','Spiele'],['spieler','◉','Spieler'],['awards','♛','Awards'],['stars','✦','All-Stars'],['stats','≡','Statistik']];
-function render(top){const sx=top?[]:[...document.querySelectorAll('#app .chips')].map(c=>c.scrollLeft);$('#app').innerHTML=V[view]();decorate();document.querySelectorAll('#app .chips').forEach((c,i)=>{c.scrollLeft=sx[i]||0;const o=c.querySelector('[data-sw].on,[data-week].on');if(o){const a=o.getBoundingClientRect(),b=c.getBoundingClientRect();if(a.left<b.left||a.right>b.right)c.scrollLeft+=a.left-b.left-(b.width-a.width)/2}});$('#nav').innerHTML=tabs.map(([v,i,l])=>`<button data-go="${v}" class="${v===view?'on':''}"><b>${i}</b>${l}</button>`).join('');$('#app').style.paddingBottom=Math.max(14,$('#nav').offsetHeight+32-parseFloat(getComputedStyle(document.body).paddingBottom))+'px';if(top)scrollTo(0,0)}
+/* one-colour line icons, drawn for this app */
+const ic=(k,z=20)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const IC={
+home:'<path d="M3 11 12 3.5 21 11M5.5 9.5V20h13V9.5M10 20v-5h4v5"/>',
+team:'<path d="M12 2.8 20 6v5.500c0 4.800-3.400 8.200-8 9.700-4.600-1.500-8-4.900-8-9.700V6z"/><path d="m12 8 1.200 2.500 2.700.4-2 1.900.5 2.700-2.400-1.300-2.400 1.300.5-2.700-2-1.900 2.700-.4z"/>',
+duell:'<path d="M13.500 2.500 5 13.500h6l-1 8 8.500-11.500h-6z"/>',
+wochen:'<path d="M4 20c-2-8 6-18 16-16 2 10-8 18-16 16zM8.500 15.500l7-7M10 11l3 3M12.500 8.500l3 3"/>',
+spieler:'<path d="M8 3.500 3 7l2 4 2-1v10.500h10V10l2 1 2-4-5-3.500c-1 2.500-7 2.500-8 0zM10.500 12.500l1.800-1v6"/>',
+awards:'<path d="M7 3.500h10V9a5 5 0 0 1-10 0zM7 5.500H4c0 3 1.500 4.500 3.500 4.800M17 5.500h3c0 3-1.500 4.500-3.500 4.800M12 14v3.500M8 20.500h8M9.500 17.500h5v3h-5z"/>',
+stars:'<path d="M10 3c1 5 3 7 8 8-5 1-7 3-8 8-1-5-3-7-8-8 5-1 7-3 8-8zM18.500 15c.400 2.300 1.200 3.100 3.500 3.500-2.300.4-3.100 1.200-3.500 3.500-.4-2.3-1.2-3.1-3.500-3.500 2.300-.4 3.100-1.200 3.500-3.5z"/>',
+stats:'<path d="M4 20.500v-7h3.500v7M10.200 20.500v-17h3.600v17M16.500 20.500v-11H20v11M2.500 20.500h19"/>',
+willi:'<path d="M6 9.500C6 5.500 8.500 3 12 3s6 2.500 6 6.500M3 9.500h15M5.500 12.500h5v1.500a2.500 2.500 0 0 1-5 0zM13.500 12.500h5v1.500a2.500 2.500 0 0 1-5 0zM10.500 13h3M9 19c2 1.800 4.800 1.500 6.500-.5"/>'};
+const tabs=[['home','Start'],['team','Team'],['duell','Duell'],['wochen','Spiele'],['spieler','Spieler'],['awards','Awards'],['stars','Utopia'],['stats','Statistik']];
+function render(top){const sx=top?[]:[...document.querySelectorAll('#app .chips')].map(c=>c.scrollLeft);$('#app').innerHTML=V[view]();hint();decorate();document.querySelectorAll('#app .chips').forEach((c,i)=>{c.scrollLeft=sx[i]||0;const o=c.querySelector('[data-sw].on,[data-week].on');if(o){const a=o.getBoundingClientRect(),b=c.getBoundingClientRect();if(a.left<b.left||a.right>b.right)c.scrollLeft+=a.left-b.left-(b.width-a.width)/2}});$('#nav').innerHTML=tabs.map(([v,l])=>`<button data-go="${v}" class="${v===view?'on':''}"><b style="height:24px;display:flex;align-items:center;justify-content:center">${ic(v)}</b>${l}</button>`).join('');$('#app').style.paddingBottom=Math.max(14,$('#nav').offsetHeight+32-parseFloat(getComputedStyle(document.body).paddingBottom))+'px';if(top)scrollTo(0,0)}
+/* welcome note, shown every time the app is opened */
+function intro(){const d=document.createElement('div');d.id='intro';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Willkommen');
+d.style.cssText='position:fixed;inset:0;z-index:50;background:#060a1cf2;display:flex;overflow:auto;padding:14px';
+const row=(k,h,t)=>`<div style="display:flex;gap:12px;align-items:flex-start;margin:9px 0"><span style="flex:none;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#ffffff14;border:1px solid #ffffff22">${ic(k)}</span><span style="font-size:13px;line-height:1.4"><b>${h}</b><br><span class="mut">${t}</span></span></div>`;
+d.innerHTML=`<div class="box" style="margin:auto;max-width:420px;width:100%"><p class="eye" style="margin-top:0">Saison 2026</p><h2 style="margin-top:0">Yo, was geht!</h2><p style="font-size:14px">14 Wochen Drama, Glück und fragwürdige Aufstellungen. Alles hier drin. Kurze Tour:</p>${
+row('home','Start','Team antippen, ab dann läuft die App auf dich.')+
+row('duell','Duell','Zwei Teams, ein Vergleich. Danach ist der Beef geklärt. Oder erst richtig da.')+
+row('wochen','Spiele & Spieler','Jede Woche, jeder Punkt, jeder Bankfehler. Das Netz vergisst nichts.')+
+row('awards','Awards','Elite oder Trash. Sorry not sorry.')+
+row('stars','Utopia','Die Fantasiewelt. Hier wohnen die Pro Bowler der Woche. So hätte es aussehen können, Digga.')+
+row('willi','Waiver-Willi','Der elfte Manager. Fischt nur aus der Resterampe und weiß trotzdem vorher, wer abliefert. Keiner mag Willi.')+
+row('stats','Statistik','Notable Stats, Spielplan-Check und Stoff für Nerds.')}<p class="mut" style="font-size:12px">Kacheln und ⓘ antippen, da geht noch was.</p><button class="on" style="width:100%">Got you, Bro</button></div>`;
+document.body.append(d);document.body.style.overflow='hidden';const btn=d.querySelector('button');btn.onclick=()=>{d.remove();document.body.style.overflow=''};btn.focus({preventScroll:true})}
+/* short note at the top of each section */
+const HINT={team:'Deine Bude. Kacheln antippen und schauen, wo du wirklich stehst. Ausreden zwecklos.',
+duell:'Zwei Teams in den Ring, Zahlen auf den Tisch. Perfekt, um in der Gruppe nachzutreten.',
+wochen:'Alle Spieltage zum Nachfühlen. Spiel antippen und die Bank bestaunen. Aua.',
+spieler:'Wer hat abgeliefert, wer nur gut ausgesehen? Name rein, antippen, Bescheid wissen.',
+awards:'Ehre und Röstung in einem. Elite = Chapeau. Trash = Kopf hoch, war halt wild. Award antippen für die Story.',
+stars:'Willkommen in Utopia. Nichts davon ist echt passiert: Pro Bowler und Waiver-Willi, der König der Resterampe.',
+stats:'Nerd-Ecke. Kurioses, Zahlensalat und „hätte, wäre, wenn“. Oben wischen und zugreifen.'};
+function hint(){if(view==='stars'){const h=$('#app h2');if(h)h.insertAdjacentHTML('beforebegin','<p class="eye" style="text-align:center;margin-bottom:0">Utopia</p>')}const t=HINT[view];if(!t||(view==='team'&&me<0)||(view==='spieler'&&S.pl))return;const a=$('#app'),at=view==='team'?a.querySelector('.hero'):a.querySelector('h2');if(at)at.insertAdjacentHTML('afterend',`<p class="hint" style="margin:8px 0 14px;padding:10px 14px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff22;font-size:13px;line-height:1.45;text-align:left">${t}</p>`)}
 function go(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render(true)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fan],[data-at],[data-tt],[data-info],[data-help],[data-tile],[data-to],[data-close],[data-mode],[data-sw],[data-go],[data-team],[data-sub],[data-week],[data-pl],[data-back],[data-pos],[data-aw],[data-guess],[data-cat],[data-next],th');if(!t)return;const d=t.dataset;
 if(t.tagName==='TH'){const tb=t.closest('table'),i=t.cellIndex,rows=[...tb.rows].slice(1),dir=t.dataset.dir=t.dataset.dir==='1'?-1:1,num=s=>{const m=s.replace(/\./g,'').replace('−','-').replace(',','.').match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
@@ -334,4 +414,5 @@ document.addEventListener('change',e=>{const{id,value,dataset}=e.target;if(datas
 document.addEventListener('input',e=>{if(e.target.id==='wish'){Q.wish=e.target.value;$('#walink').href=wa()}if(e.target.id==='q'){S.q=e.target.value;$('#pls').innerHTML=plist()}});
 const start=()=>{const h=location.hash.slice(1);view=V[h]&&h!=='detail'&&h!=='ttable'?h:'home';if(me>=0){S.a=me;S.b=me===3?0:3}render(true)};
 addEventListener('hashchange',start);start();
+intro();
 </script></body></html>
