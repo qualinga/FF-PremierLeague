@@ -4,8 +4,8 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0b0d20",
- "theme_color": "#1b1646",
+ "background_color": "#04263A",
+ "theme_color": "#04263A",
  "icons": [
   {
    "src": "premier-league-logo-192.png?v=2",
