@@ -417,12 +417,18 @@ def compute(d, extra=None):
         for x, i, t, _ in stop:
             if x == v:
                 add("So close, Bro", C_DET, True, [t], f"{label(P[i])}: {v} Mal kurz vor der Endzone gestoppt")
-    sneak = (d.get("pk") or {}).get("sneak")
-    if sneak:
-        v = sneak[0][0]
-        for x, i, t, _ in sneak:
-            if x == v:
-                add("Sneaky Pete", C_DET, False, [t], f"{label(P[i])}: {v} Touchdown{'' if v == 1 else 's'} geklaut, nachdem ein anderer Starter kurz davor gestoppt wurde")
+    # Sneaky Pete: Team, dessen Starter am häufigsten Touchdowns geklaut haben (je Drive einmal), dazu der häufigste Schütze
+    steal = ts.get("steal")
+    if steal and any(steal):
+        sneak = (d.get("pk") or {}).get("sneak") or []
+        tg, v = winners({t: steal[t] for t in T}, "max")
+
+        def who(t):
+            top = [(x, i) for x, i, o, _ in sneak if o == t]
+            best = max(top)[0] if top else 0
+            names = " und ".join(label(P[i]) for x, i in top if x == best)
+            return f"{v} Touchdown{'' if v == 1 else 's'} geklaut" + (f", am häufigsten {names} ({best})" if top else "")
+        add("Sneaky Pete", C_DET, False, tg, who)
 
     # ---------- Kicker, Defense, Coaching ----------
     if tm:

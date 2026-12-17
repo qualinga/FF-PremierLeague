@@ -25,7 +25,7 @@ const EXPL={
 'Die sichere Bank':'Die zehn Spielpläne wurden auf alle 3.628.800 möglichen Arten verteilt. Der Wert zeigt, wie oft das Team dabei unter den besten sechs landet.',
 'Der Riesentöter':'Siege gegen ein Team, das in dieser Woche zu den drei punktbesten gehörte.',
 'Hot Potato':'Die meisten Fumbles eines einzelnen Spielers in der Startelf, Woche 1 bis 14.',
-'Sneaky Pete':'Ein Starter wird in den letzten 5 Yards gestoppt, und dann holt sich ein Starter eines anderen Teams den Touchdown. Gezählt wird, wer das am häufigsten geschafft hat. Je Drive einmal, Woche 1 bis 14.',
+'Sneaky Pete':'Ein Starter eines anderen Teams wird in den letzten 5 Yards gestoppt, und dann holt sich ein eigener Starter den Touchdown. Den Award bekommt das Team, dem das am häufigsten gelungen ist, je Drive einmal, Woche 1 bis 14.',
 'So close, Bro':'Die meisten Stopps eines Spielers: Lauf oder Catch endet in den letzten 5 Yards, ohne Touchdown. Nur Wochen in der Startelf.',
 'Return to Sender':'Schlechteste Catch-Quote eines Spielers mit mindestens 30 Anspielen in der Startelf.',
 'Fäustlinge':'Anteil gefangener Anspiele aller gestarteten Running Backs, Wide Receiver und Tight Ends zusammen.',
@@ -125,7 +125,8 @@ const rankOf=name=>{if(PR[name]){const k=PR[name];return R('Punkte '+POS[k],t=>T
 const rankTable=(r,hl,bad)=>{const s=r.low?1:-1;return `<table><tr><th>Platz</th><th>Team</th><th>Wert</th></tr>${T.map(x=>x.t).sort((a,b)=>s*(r.v[a]-r.v[b])).map(t=>{const p=1+r.v.filter(v=>s*(v-r.v[t])<0).length;return `<tr${t===hl?' class="me"':''}><td>${rp(bad?11-p:p,p+'.')}</td><td>${lg(t)}${esc(N[t])}</td><td>${f(r.v[t],r.d)}</td></tr>`}).join('')}</table>`};
 function openSheet(title,body){const s=$('#sheet');s.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><button data-close style="float:right" aria-label="Schließen">✕</button><h2>${esc(title)}</h2>${body}</div>`;s.hidden=false;decorate()}
 function closeSheet(){$('#sheet').hidden=true}
-function openAward(i){const a=D.awards[i];S.hl=a.team;const has=rankOf(a.title)||SL[a.title];
+function openAward(i){const a=D.awards[i];S.hl=a.team;const has=rankOf(a.title)||SL[a.title],kz=kzOf(a.title);
+if(kz){openSheet(nick(a.title),`<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p><button class="on" data-kz="${kz}" style="width:100%">Details: alle Teams und Einzelfälle →</button>`);return}
 const plid=PRANK[a.title]&&((D.pk||{})[PRANK[a.title][0]]||[]).find(x=>x[2]===a.team)?.[1];
 openSheet(nick(a.title),`<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p>${PRANK[a.title]?`<button class="on" data-prank="${esc(a.title)}" style="width:100%;margin-bottom:8px">Zur Rangliste →</button>`:''}${plid?`<button class="on" data-pl="${plid}" style="width:100%">Zum Spieler →</button>`:a.title==='Fäustlinge'?`<button class="on" data-stat="cqall" style="width:100%">Alle 10 Teams →</button>`:has?`<button class="on" data-to="${i}" style="width:100%">Zur Rangliste →</button>`:`<button class="on" data-go="wochen" style="width:100%" onclick="S.week=7">Zu Woche 8 →</button>`}`)}
 function toTable(i){const a=D.awards[i];closeSheet();mark();const k=statOf(a.title);if(k){S.stat=k;view='stat'}else{S.slide=SL[a.title];view='slide'}render(true)}

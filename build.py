@@ -4,7 +4,7 @@ Je Saison eine Seite: index.html (aktuell), 2025.html, 2024.html."""
 import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True  # kein __pycache__-Ordner im Projekt
-import awards
+import awards, kennzahlen
 
 root = Path(__file__).parent
 read = lambda name: (root / "src" / name).read_text(encoding="utf-8")
@@ -34,9 +34,9 @@ def season(d):
 every = {"names": now["names"], "years": {y: season(json.loads(read(src))) for y, (_, src) in pages.items()},
          "pages": {y: page for y, (page, _) in pages.items()}}
 
-# Teamnamen: Vorjahre zeigen den Namen, der damals galt. Hieß ein Team damals anders als heute,
-# steht der Coach der Saison in Klammern dahinter (teams.json), z. B. "Carlsbad Cougars (Schawa)".
-# Gilt auch für Folien- und Award-Texte. "then" = Namen der Saison ohne Coach.
+# Teamnamen: jede Saison zeigt den Namen, der damals galt, mit dem Coach der Saison in Klammern
+# (teams.json), z. B. "Carlsbad Cougars (Schawa)". Gilt auch für Folien- und Award-Texte.
+# Alte Namen eines Teams in Texten werden zum Namen dieser Saison. "then" = Namen der Saison ohne Coach.
 oldnames = {}
 for _, src in pages.values():
     for t, old in enumerate(json.loads(read(src))["names"]):
@@ -48,11 +48,13 @@ template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).repl
 for year, (page, src) in pages.items():
     d = json.loads(read(src))  # Awards nach festen Regeln (awards.py), Favoriten aus favs.json
     d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
+    ev = root / "src" / f"events-{year}.json"  # Einzelfälle aus stats.py
+    d["kz"] = kennzahlen.catalog(d, awards.load_extra().get(year), json.loads(ev.read_text(encoding="utf-8")) if ev.exists() else None)
     then = d["names"]
     text = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
     coach = lambda t: (json.loads(read("teams.json")).get(year, {}).get(str(t)) or {}).get("coach")
-    label = [n if n == now["names"][t] or not coach(t) else f"{n} ({coach(t)})" for t, n in enumerate(then)]
-    for old, t in sorted(oldnames.items(), key=lambda x: -len(x[0])):
+    label = [f"{n} ({coach(t)})" if coach(t) else n for t, n in enumerate(then)]
+    for old, t in sorted({**oldnames, **{n: t for t, n in enumerate(then)}}.items(), key=lambda x: -len(x[0])):
         text = text.replace(old, "\0%d\0" % t)  # erst Platzhalter, damit kein Name doppelt ersetzt wird
     for t in range(len(label)):
         text = text.replace("\0%d\0" % t, label[t])

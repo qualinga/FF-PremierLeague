@@ -193,7 +193,7 @@ def season(d, year, sl, pfr, byname):
     drives = collections.defaultdict(list)
     for r in plays:
         drives[r["game_id"], r["fixed_drive"]].append(r)
-    for d_ in drives.values():
+    for (gid, drive), d_ in drives.items():
         w = int(d_[0]["week"])
         S = start[w]
         scorer = next((info(r) for r in d_ if td(r) and info(r)), None)
@@ -229,9 +229,11 @@ def season(d, year, sl, pfr, byname):
                 T["sneakopp"][t] += S.get(scorer[0]) == opp[w].get(t)
                 sneaked = True
                 how = "Touchdown weggeschnappt"
-            ev["drv"].append([w, t, back[x["g"]], how, back.get(scorer[0], "") if scorer else "", S.get(scorer[0], -1) if scorer else -1])
+            ev["drv"].append([w, t, back[x["g"]], how, back.get(scorer[0], "") if scorer else "", S.get(scorer[0], -1) if scorer else -1,
+                              f"{gid}-{drive}"])
         if sneaked and S.get(scorer[0]) is not None:  # Sneaky Pete: Starter holt den TD, den ein Starter eines anderen Teams fast hatte (je Drive einmal)
             pl[scorer[0], S[scorer[0]]]["sneak"] += 1
+            T["steal"][S[scorer[0]]] += 1  # dasselbe je Team des Schützen (Award Sneaky Pete)
 
     # Drops (Pro Football Reference)
     for r in rows(fetch("drops", year)):
@@ -246,7 +248,7 @@ def season(d, year, sl, pfr, byname):
 
     ts = {k: [int(round(x)) for x in v] for k, v in T.items()}
     for k in ("td", "rushtd", "fum", "fuml", "att", "cmp", "int", "rbyd", "wryd", "fgm", "fga", "fg50", "fg55", "dint", "sack",
-              "deftd", "drops", "rz", "rztd", "ez", "eztd", "drv", "drv1", "stopnotd", "stopnotd1", "tdsame", "tdother", "sneak", "sneakopp") + tuple(
+              "deftd", "drops", "steal", "rz", "rztd", "ez", "eztd", "drv", "drv1", "stopnotd", "stopnotd1", "tdsame", "tdother", "sneak", "sneakopp") + tuple(
               f"{a}_{p}" for a in ("tgt", "rec", "rz", "ez", "eztd") for p in ("RB", "WR", "TE")):
         ts.setdefault(k, [0] * 10)
     spd = {k: [int(x) for x in v] for k, v in sp.items()}

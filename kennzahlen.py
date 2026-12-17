@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Kennzahlen-Katalog: jede Statistik genau einmal, mit Wert je Team und den Einzelfällen dahinter (Belege).
-Aufruf im Projektordner: python3 kennzahlen.py   (schreibt src/kennzahlen.json und macht die Gegenprobe)
+build.py rechnet den Katalog beim Bauen und legt ihn als D.kz in jede Seite.
+Direkt aufgerufen (python3 kennzahlen.py) macht es nur die Gegenprobe: vergibt der Katalog dieselben Awards wie awards.py?
 
 Aufbau je Saison und Kennzahl (Schlüssel = feste ID, z. B. "flip_w"):
   n     Name (überall derselbe)
@@ -13,6 +14,10 @@ Aufbau je Saison und Kennzahl (Schlüssel = feste ID, z. B. "flip_w"):
   pair  Gegenstück (ID), rel = verwandte Kennzahlen oder Folien ("folie:ID")
   agg   wie über mehrere Jahre zusammengefasst wird: "sum", "max", "min" oder "none" (nicht zusammenfassbar)
   cols  Spaltennamen der Belege, b = Belege je Team (Liste von Zeilen, gleiche Reihenfolge wie cols)
+  views Umschalter der Detailseite neben "Teams": [Titel, Spalte zum Gruppieren, Spalte zum Summieren oder -1 = zählen]
+        z. B. ["Von wem", 2, -1] = Einzelfälle des Teams nach Spalte 2 gruppiert und gezählt
+  duel  Spalte mit ja/nein, ob es im direkten Duell passierte (optional)
+  d     Nachkommastellen des Werts
 
 Regeln wie in awards.py: Woche 1 bis 14, nur Startelf. Ein Spielerwert zählt immer für das Team,
 in dessen Startelf der Spieler in dieser Woche stand (Team zuerst, Entscheidung Betreiber 17.12.).
@@ -38,9 +43,15 @@ def catalog(d, extra=None, ev=None):
     T = range(n)
     K = {}
 
-    def kz(id, n_, g, e, best, v, aw=(None, None), key=None, pair=None, rel=(), agg="sum", cols=(), b=None):
-        K[id] = {"n": n_, "g": g, "e": e, "best": best, "v": [v[t] if isinstance(v, dict) else v[t] for t in T],
+    def kz(id, n_, g, e, best, v, aw=(None, None), key=None, pair=None, rel=(), agg="sum", cols=(), b=None, views=(), duel=None):
+        vals = [v[t] for t in T]
+        d_ = max([len(f"{x:.2f}".rstrip("0").split(".")[1]) for x in vals if isinstance(x, float)] or [0])
+        K[id] = {"n": n_, "g": g, "e": e, "best": best, "v": vals, "d": d_,
                  "aw": list(aw), "agg": agg, "cols": list(cols), "b": {str(t): (b or {}).get(t, []) for t in T}}
+        if views:
+            K[id]["views"] = [list(x) for x in views]
+        if duel is not None:
+            K[id]["duel"] = duel
         if key is not None:
             K[id]["key"] = [key[t] for t in T]
         if pair:
@@ -76,7 +87,8 @@ def catalog(d, extra=None, ev=None):
        cols=["Woche", "Gegner", "Spielstand", "Ergebnis"], b=games)
     wins = {t: sum(S.won(t, w) for w in range(WEEKS)) for t in T}
     kz("wins", "Siege", G_FORM, "Gewonnene Duelle in Woche 1 bis 14. Über mehrere Jahre auch als Siegquote.", "max", wins,
-       rel=["allplay", "konto"], cols=["Woche", "Gegner", "Spielstand", "Ergebnis"], b=games)
+       rel=["allplay", "konto"], cols=["Woche", "Gegner", "Spielstand", "Ergebnis"],
+       b={t: [g for g in games[t] if g[3] == "Sieg"] for t in T}, views=[["Gegen wen", 1, -1]])
     kz("games", "Spiele", G_FORM, "Gespielte Duelle, Nenner für die Siegquote.", "max", {t: WEEKS for t in T}, agg="sum")
 
     allp = {t: sum(sum(pts(t, w) > pts(o, w) for o in T if o != t) for w in range(WEEKS)) for t in T}
@@ -84,20 +96,22 @@ def catalog(d, extra=None, ev=None):
        "max", allp, ("Der Platzhirsch", None), rel=["wins", "konto"], cols=["Woche", "Punkte", "Besser als"],
        b={t: [[wk(w), r1(pts(t, w)), f"{sum(pts(t, w) > pts(o, w) for o in T if o != t)} von 9"] for w in range(WEEKS)] for t in T})
 
+    lineup = lambda t, w: [[wk(w), N[opp(t, w)], res(t, w), nm(i), S.pos(i), r1(S.pts(i, w))]
+                           for i in sorted(S.me(t, w)["s"], key=lambda i: -S.pts(i, w))]
+    lcols = ["Woche", "Gegner", "Spielstand", "Spieler", "Position", "Punkte"]
     hi = {t: max(range(WEEKS), key=lambda w: pts(t, w)) for t in T}
     lo = {t: min(range(WEEKS), key=lambda w: pts(t, w)) for t in T}
     kz("wk_hi", "Beste Woche", G_FORM, "Die höchste Punktzahl in einer Woche.", "max", {t: pts(t, hi[t]) for t in T},
        ("Die Explosion", None), pair="wk_lo", rel=["folie:wochen"], agg="max",
-       cols=["Woche", "Gegner", "Spielstand"], b={t: [[wk(hi[t]), N[opp(t, hi[t])], res(t, hi[t])]] for t in T})
+       cols=lcols, b={t: lineup(t, hi[t]) for t in T})
     kz("wk_lo", "Schwächste Woche", G_FORM, "Die niedrigste Punktzahl in einer Woche.", "max", {t: pts(t, lo[t]) for t in T},
        (None, "Der Kellerbesuch"), pair="wk_hi", rel=["folie:wochen"], agg="min",
-       cols=["Woche", "Gegner", "Spielstand"], b={t: [[wk(lo[t]), N[opp(t, lo[t])], res(t, lo[t])]] for t in T})
+       cols=lcols, b={t: lineup(t, lo[t]) for t in T})
 
     gapw = {t: max(range(WEEKS), key=lambda w: S.op(t, w)["pts"] - pts(t, w)) for t in T}
     kz("gap_max", "Höchster Rückstand", G_FORM, "Die deutlichste Niederlage: Abstand zum Gegner.", "min",
        {t: round(S.op(t, gapw[t])["pts"] - pts(t, gapw[t]), 2) for t in T}, (None, "Der Fußabtreter der Liga"),
-       rel=["gap_avg"], agg="max", cols=["Woche", "Gegner", "Spielstand"],
-       b={t: [[wk(gapw[t]), N[opp(t, gapw[t])], res(t, gapw[t])]] for t in T})
+       rel=["gap_avg"], agg="max", cols=lcols, b={t: lineup(t, gapw[t]) for t in T})
 
     def streak(t, win):
         best = cur = 0; end = 0
@@ -123,7 +137,7 @@ def catalog(d, extra=None, ev=None):
     kz("gap_avg", "Ø Rückstand in Niederlagen", G_FORM, "Wie knapp man im Schnitt verloren hat.", "min",
        {t: r1(sum(gap[t]) / len(gap[t])) if gap[t] else None for t in T}, ("Der Ehrenmann", None),
        rel=["close_w", "gap_max"], agg="none", cols=["Woche", "Gegner", "Spielstand", "Ergebnis"],
-       b={t: [g for g in games[t] if g[3] == "Niederlage"] for t in T})
+       b={t: [g for g in games[t] if g[3] == "Niederlage"] for t in T}, views=[["Gegen wen", 1, -1]])
 
     tm = d.get("tm")
     tdp = {t: {} for t in T}
@@ -202,10 +216,17 @@ def catalog(d, extra=None, ev=None):
                 if lost > drop.get((i, t), (0,))[0]:
                     drop[i, t] = (round(lost, 1), w)
     if drop:
+        def after(i, w):
+            for x in range(w + 1, WEEKS):
+                o = next((o for o in T if i in roster[o, x]), None)
+                if o is not None:
+                    return N[o]
+            return "niemand"
         kz("redrop", "Teuerster Drop", G_DRAFT, "Punkte, die ein entlassener Spieler danach mehr gemacht hätte als der schwächste passende Starter.",
            "min", {t: max([x[0] for (i, o), x in drop.items() if o == t] or [0]) for t in T}, (None, "Der Reue-Drop"),
-           rel=["waiver", "folie:waiver2"], agg="max", cols=["Spieler", "Gedroppt nach Woche", "Verschenkte Punkte"],
-           b={t: [[nm(i), wk(w), x] for (i, o), (x, w) in sorted(drop.items(), key=lambda z: -z[1][0]) if o == t and x > 0] for t in T})
+           rel=["waiver", "folie:waiver2"], agg="max", cols=["Spieler", "Gedroppt nach Woche", "Verschenkte Punkte", "Danach bei"],
+           views=[["Danach bei", 3, -1]],
+           b={t: [[nm(i), wk(w), x, after(i, w)] for (i, o), (x, w) in sorted(drop.items(), key=lambda z: -z[1][0]) if o == t and x > 0] for t in T})
 
     bench = {t: [(w, S.best_lineup(S.me(t, w), w) - pts(t, w)) for w in range(WEEKS)] for t in T}
     kz("bench", "Punkte auf der Bank liegen gelassen", G_DRAFT, "Bestmögliche Aufstellung minus echte Punkte, alle Wochen zusammen.",
@@ -240,19 +261,22 @@ def catalog(d, extra=None, ev=None):
     cw = {t: sum(S.won(t, w) for w in close[t]) for t in T}
     cl = {t: len(close[t]) - cw[t] for t in T}
     cb = {t: [games[t][w] + [r1(abs(pts(t, w) - S.op(t, w)["pts"]))] for w in close[t]] for t in T}
+    only = lambda rows, word: {t: [r for r in rows[t] if r[3] == word] for t in T}
     ccols = ["Woche", "Gegner", "Spielstand", "Ergebnis", "Abstand"]
     kz("close_w", "Knappe Siege", G_LUCK, "Siege mit weniger als 10 Punkten Abstand.", "max", cw, ("Der Nervendompteur", None),
-       key={t: (cw[t], -cl[t]) for t in T}, pair="close_l", rel=["konto", "folie:knapp"], cols=ccols, b=cb)
+       key={t: (cw[t], -cl[t]) for t in T}, pair="close_l", rel=["konto", "folie:knapp"], cols=ccols, b=only(cb, "Sieg"),
+       views=[["Gegen wen", 1, -1]])
     kz("close_l", "Knappe Niederlagen", G_LUCK, "Niederlagen mit weniger als 10 Punkten Abstand.", "min", cl, (None, "Der Herzschmerz"),
-       key={t: (cl[t], -cw[t]) for t in T}, pair="close_w", rel=["konto", "folie:knapp"], cols=ccols, b=cb)
+       key={t: (cl[t], -cw[t]) for t in T}, pair="close_w", rel=["konto", "folie:knapp"], cols=ccols, b=only(cb, "Niederlage"),
+       views=[["Gegen wen", 1, -1]])
 
     flip = {t: [[], []] for t in T}
     for t in T:
         for w in range(WEEKS):
             a, b_ = S.me(t, w), S.op(t, w)
             win = a["pts"] > b_["pts"]
-            who = [(i, "eigener") for i in a["s"] if (a["pts"] - S.pts(i, w) + S.avg(i) > b_["pts"]) != win] + \
-                  [(i, "Gegner") for i in b_["s"] if (a["pts"] > b_["pts"] - S.pts(i, w) + S.avg(i)) != win]
+            who = [(i, "eigener Spieler") for i in a["s"] if (a["pts"] - S.pts(i, w) + S.avg(i) > b_["pts"]) != win] + \
+                  [(i, "Spieler des Gegners") for i in b_["s"] if (a["pts"] > b_["pts"] - S.pts(i, w) + S.avg(i)) != win]
             for i, side in who:
                 flip[t][0 if win else 1].append([wk(w), N[b_["t"]], res(t, w), nm(i), side, r1(S.pts(i, w)), r1(S.avg(i))])
     fcols = ["Woche", "Gegner", "Spielstand", "Spieler", "Seite", "Punkte", "Schnitt"]
@@ -261,10 +285,12 @@ def catalog(d, extra=None, ev=None):
     fl = {t: games_of(flip[t][1]) for t in T}
     kz("flip_w", "Siege, die ein Spieler gedreht hat", G_LUCK,
        "Ein Starter (eigener oder gegnerischer) lag weit neben seinem Saisonschnitt. Mit Schnitt hätte das Team verloren.", "max",
-       fw, ("Der Ein-Mann-Held", None), pair="flip_l", rel=["konto", "buzzer", "folie:flips"], cols=fcols, b={t: flip[t][0] for t in T})
+       fw, ("Der Ein-Mann-Held", None), pair="flip_l", rel=["konto", "buzzer", "folie:flips"], cols=fcols, b={t: flip[t][0] for t in T},
+       views=[["Gegen wen", 1, -1], ["Spieler", 3, -1]])
     kz("flip_l", "Niederlagen, die ein Spieler gedreht hätte", G_LUCK,
        "Ein Starter lag weit neben seinem Saisonschnitt. Mit Schnitt hätte das Team gewonnen.", "min",
-       fl, (None, "Um Haaresbreite"), pair="flip_w", rel=["konto", "folie:flips"], cols=fcols, b={t: flip[t][1] for t in T})
+       fl, (None, "Um Haaresbreite"), pair="flip_w", rel=["konto", "folie:flips"], cols=fcols, b={t: flip[t][1] for t in T},
+       views=[["Gegen wen", 1, -1], ["Spieler", 3, -1]])
 
     lucky = {t: 0 for t in T}
     lwin = {t: [] for t in T}
@@ -299,7 +325,7 @@ def catalog(d, extra=None, ev=None):
                              ", ".join(nm(i) for i in missing(t, w)) or "–", r1(miss(opp(t, w), w) - miss(t, w))]
         kz("bye", "Bye-Glück", G_LUCK, "Schnittpunkte der Stars, die dem Gegner wegen Bye fehlten, minus die eigenen.", "max", byel,
            ("Der Bye-Profiteur", "Der Bye-Pechvogel"), rel=["out", "folie:bye"],
-           cols=["Woche", "Gegner", "Fehlte beim Gegner", "Fehlte selbst", "Punkte"],
+           cols=["Woche", "Gegner", "Fehlte beim Gegner", "Fehlte selbst", "Punkte"], views=[["Gegen wen", 1, 4]],
            b={t: [brow(t, w) for w in range(WEEKS) if missing(t, w) or missing(opp(t, w), w)] for t in T})
 
     def rec(t, plan):
@@ -344,12 +370,13 @@ def catalog(d, extra=None, ev=None):
     tw = {t: sum(S.won(t, w) for w in top[t]) for t in T}
     tl = {t: len(top[t]) - tw[t] for t in T}
     tb = {t: [games[t][w] for w in top[t]] for t in T}
+    tbw, tbl = only(tb, "Sieg"), only(tb, "Niederlage")
     kz("top_w", "Siege gegen die Top 3 der Woche", G_LUCK, "Siege gegen ein Team, das in dieser Woche unter den drei besten war.", "max",
        tw, ("Der Riesentöter", None), key={t: (tw[t], -tl[t]) for t in T}, pair="top_l", rel=["ease", "folie:topwoche"],
-       cols=["Woche", "Gegner", "Spielstand", "Ergebnis"], b=tb)
+       cols=["Woche", "Gegner", "Spielstand", "Ergebnis"], b=tbw, views=[["Gegen wen", 1, -1]])
     kz("top_l", "Niederlagen gegen die Top 3 der Woche", G_LUCK, "Niederlagen gegen ein Team, das in dieser Woche unter den drei besten war.",
        "min", tl, (None, "Das Kanonenfutter"), key={t: (tl[t], -tw[t]) for t in T}, pair="top_w", rel=["ease", "folie:topwoche"],
-       cols=["Woche", "Gegner", "Spielstand", "Ergebnis"], b=tb)
+       cols=["Woche", "Gegner", "Spielstand", "Ergebnis"], b=tbl, views=[["Gegen wen", 1, -1]])
 
     tg = {t: [] for t in T}
     for t in T:
@@ -360,7 +387,7 @@ def catalog(d, extra=None, ev=None):
                     tg[t].append([wk(w), N[opp(t, w)], nm(i), r1(v)])
     kz("target", "Saisonbestwerte der Gegner kassiert", G_LUCK, "Gegnerische Starter, die gegen das Team ihr bestes Saisonspiel hatten (mindestens 15 Punkte).",
        "min", {t: len(tg[t]) for t in T}, (None, "Die Zielscheibe"), rel=["hurt", "folie:gegner"],
-       cols=["Woche", "Gegner", "Spieler", "Punkte"], b=tg)
+       cols=["Woche", "Gegner", "Spieler", "Punkte"], b=tg, views=[["Von wem", 1, -1], ["Spieler", 2, -1]])
 
     lp = d.get("lp")
     if lp:
@@ -403,8 +430,13 @@ def catalog(d, extra=None, ev=None):
         kz("stopnotd", "Drives nach Stopp ohne Touchdown", G_PLAY, "Drives, bei denen ein Starter kurz vor der Endzone gestoppt wurde und kein Touchdown mehr kam.",
            "min", ts["stopnotd"], ("Der Vollstrecker", "Knapp vorbei"), rel=["stop_p", "folie:goalline2"])
     if ts.get("sneak"):
-        kz("sneak", "Touchdown weggeschnappt", G_PLAY, "Ein eigener Starter wurde kurz vor der Endzone gestoppt, den Touchdown machte ein anderer.",
-           "min", ts["sneak"], (None, "Das Sneak-Opfer"), pair="sneak_p", rel=["stopnotd", "folie:goalline3"])
+        kz("sneak", "Touchdowns weggeschnappt bekommen", G_PLAY,
+           "Ein eigener Starter wurde in den letzten 5 Yards gestoppt, den Touchdown machte dann ein Spieler, der nicht in der eigenen Startelf stand.",
+           "min", ts["sneak"], (None, "Das Sneak-Opfer"), pair="steal", rel=["stopnotd", "folie:goalline3"])
+    if ts.get("steal"):
+        kz("steal", "Touchdowns geklaut", G_PLAY,
+           "Ein Starter eines anderen Teams wurde in den letzten 5 Yards gestoppt, den Touchdown machte dann ein eigener Starter. Je Drive einmal.",
+           "max", ts["steal"], ("Sneaky Pete", None), pair="sneak", rel=["stopnotd", "folie:goalline3"])
     if S.ps:
         catch = {}
         for t, w, i in starts:
@@ -482,29 +514,30 @@ def catalog(d, extra=None, ev=None):
     pk = d.get("pk") or {}
     for key, id, n_, e, aw, best in (("stop", "stop_p", "Am häufigsten kurz vor der Endzone gestoppt",
                                       "Starter, die in den letzten 5 Yards vor der Endzone gestoppt wurden.", (None, "So close, Bro"), "min"),
-                                     ("sneak", "sneak_p", "Touchdowns geklaut",
-                                      "Touchdowns eines Starters, nachdem ein anderer Starter kurz davor gestoppt wurde.", ("Sneaky Pete", None), "max")):
+                                     ):
         if pk.get(key):
             rows = [(x, t, [nm(i), x]) for x, i, t, _ in pk[key]]
             v, b = best_event(rows, "max")
             kz(id, n_, G_ONE, e + " Nur die zehn Spitzenreiter der Liga sind erfasst.", best, {t: v[t] or 0 for t in T}, aw,
-               pair="sneak" if key == "sneak" else None, rel=["stopnotd", "folie:goalline"], agg="none",
+               rel=["stopnotd", "folie:goalline"], agg="none",
                cols=["Spieler", "Anzahl"], b=b)
     # Belege der Spielzug-Werte: jeder Einzelfall mit Woche, Gegner und Spieler
     yn = lambda x: "ja" if x else "nein"
     plays = {"drops": ("drop", ["Spieler", "Drops"], lambda e: [e[3]]),
+             "sneak": ("drv", ["Gestoppt", "Touchdown von", "Team des Schützen", "Direktes Duell"],
+                       lambda e: [nm(e[4]) if e[4] else "?", N[e[5]] if e[5] >= 0 else "kein Starter eines Teams",
+                                  yn(e[5] >= 0 and e[5] == opp(e[1], e[0] - 1))] if e[3] == "Touchdown weggeschnappt" else None),
              "fum": ("fum", ["Spieler", "Verloren"], lambda e: [yn(e[3])]),
              "int": ("int", ["Quarterback", "Pick-Six"], lambda e: [yn(e[3])]),
              "fgm": ("fg", ["Kicker", "Yards", "Getroffen"], lambda e: [e[3], yn(e[4])]),
              "dint": ("dint", ["Defense"], lambda e: []),
-             "sack": ("sack", ["Defense"], lambda e: []),
-             "rzq": ("rz", ["Spieler", "Touchdown"], lambda e: [yn(e[3])]),
              "ez_td": ("ez", ["Angespielt", "Touchdown"], lambda e: [yn(e[3])]),
              "stopnotd": ("drv", ["Gestoppt", "Ausgang"], lambda e: [e[3]] if e[3] == "kein Touchdown" else None),
-             "sneak": ("drv", ["Gestoppt", "Touchdown von"],
-                       lambda e: [f"{nm(e[4])} ({N[e[5]]})" if e[5] >= 0 else nm(e[4]) if e[4] else "?"]
-                       if e[3] == "Touchdown weggeschnappt" else None)}
+             }
     plays["fgq"], plays["ezq"] = plays["fgm"], plays["ez_td"]
+    pview = {"drops": [["Spieler", 2, 3]], "fum": [["Spieler", 2, -1]], "int": [["Quarterback", 2, -1]], "fgm": [["Kicker", 2, -1]],
+             "fgq": [["Kicker", 2, -1]], "ez_td": [["Angespielt", 2, -1]], "ezq": [["Angespielt", 2, -1]],
+             "stopnotd": [["Gestoppt", 2, -1]], "sneak": [["Von wem", 4, -1], ["Spieler", 2, -1]]}
     for id, (kind, cols, more) in plays.items():
         if id not in K or not ev or kind not in ev:
             continue
@@ -514,6 +547,46 @@ def catalog(d, extra=None, ev=None):
             if x is not None:
                 b[str(e[1])].append([e[0], N[opp(e[1], e[0] - 1)], nm(e[2])] + x)
         K[id]["cols"], K[id]["b"] = ["Woche", "Gegner"] + cols, b
+        if id in pview:
+            K[id]["views"] = pview[id]
+        if id == "sneak":
+            K[id]["duel"] = 5
+    # Red Zone je Spieler und Sacks je Woche zusammengefasst (sonst über 1000 Zeilen)
+    if ev and "rzq" in K and "rz" in ev:
+        agg = {}
+        for e in ev["rz"]:
+            a = agg.setdefault((e[1], e[2]), [0, 0]); a[0] += 1; a[1] += e[3]
+        K["rzq"].update(cols=["Spieler", "Touches", "Touchdowns", "Quote"], views=[["Spieler", 0, 2]],
+                        b={str(t): [[nm(i), x, y, r1(pct(y, x))] for (o, i), (x, y) in sorted(agg.items(), key=lambda z: -z[1][0]) if o == t]
+                           for t in T})
+    if ev and "sack" in K and "sack" in ev:
+        agg = {}
+        for e in ev["sack"]:
+            agg[e[1], e[0], e[2]] = agg.get((e[1], e[0], e[2]), 0) + 1
+        K["sack"].update(cols=["Woche", "Gegner", "Defense", "Sacks"], views=[["Defense", 2, 3]],
+                         b={str(t): [[w, N[opp(t, w - 1)], nm(i), x] for (o, w, i), x in sorted(agg.items()) if o == t] for t in T})
+    for id, same in (("fgq", "fgm"), ("ezq", "ez_td")):
+        if id in K and same in K and K[same]["b"] == K[id]["b"]:
+            K[id]["same"] = same
+            del K[id]["b"]
+    # Geklaute Touchdowns aus Sicht des Teams, das getroffen hat: von welchem Team, im direkten Duell?, welcher Spieler
+    if "steal" in K and ev and "drv" in ev:
+        b = {str(t): [] for t in T}  # eine Zeile je bestohlenem Team (selten zwei in einem Drive)
+        for e in sorted(ev["drv"], key=lambda e: e[0]):
+            if e[3] == "Touchdown weggeschnappt" and e[5] >= 0:
+                t, w = e[5], e[0]
+                b[str(t)].append([w, N[opp(t, w - 1)], N[e[1]], yn(e[1] == opp(t, w - 1)), nm(e[2]), nm(e[4])])
+        K["steal"].update(cols=["Woche", "Gegner", "Geklaut von", "Direktes Duell", "Gestoppt war", "Touchdown von"], b=b,
+                          views=[["Von wem", 2, -1], ["Spieler", 5, -1]], duel=3)
+    # Teamnamen in den Belegen als Teamnummer (die App zeigt den Namen samt Logo), Spaltentyp in ct
+    for e in K.values():
+        rows = [r for rs in e.get("b", {}).values() for r in rs]
+        e["ct"] = ["t" if rows and all(len(r) > c and r[c] in N for r in rows) else "" for c in range(len(e["cols"]))]
+        for rs in e.get("b", {}).values():
+            for r in rs:
+                for c, x in enumerate(e["ct"]):
+                    if x == "t":
+                        r[c] = N.index(r[c])
     return K
 
 
@@ -556,8 +629,7 @@ def main():
         for t in diff:
             ok = False
             print(f"  Abweichung {t}: awards.py {sorted(real.get(t, []))}, Katalog {sorted(mine.get(t, []))}")
-    (src / "kennzahlen.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print("Geschrieben: src/kennzahlen.json", "(Gegenprobe ok)" if ok else "(Abweichungen siehe oben)")
+    print("Gegenprobe ok" if ok else "Abweichungen siehe oben")
 
 
 if __name__ == "__main__":
