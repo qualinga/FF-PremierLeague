@@ -4,7 +4,7 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 
 ## Was die App kann
 - Drei Jahre: docs/index.html (2026), docs/2025.html, docs/2024.html. Umschalter groß auf der Startseite und klein oben auf jeder Seite (außer Historie); man bleibt im selben Reiter. Gleiche Vorlage für alle.
-- Teamnamen: umbenannte Teams heißen in Vorjahren „Heutiger Name (Name der Saison)“, z. B. „Mahahual Manatees (Carlsbad Cougars)“ (Wunsch Betreiber 17.12.). build.py setzt das ein, auch in Folien- und Award-Texten. Startseiten-Kacheln zeigen den Saisonnamen klein darunter. D.then = Namen der Saison, Teamseite: „2024 noch als …“. Hall of Fame behält die damaligen Namen.
+- Teamnamen: Vorjahre zeigen den Namen, der damals galt. Hieß ein Team damals anders als heute, steht der Coach der Saison in Klammern dahinter, z. B. „Carlsbad Cougars (Schawa)“ (Wunsch Betreiber 17.12., kein heutiger Name dabei). build.py setzt das ein, auch in Folien- und Award-Texten. Startkacheln zeigen den Coach klein darunter. Hall of Fame zeigt weiter „heute: …“.
 - Menü: Start, Team, Duell, Spiele, Spieler, Awards (alle Jahre, Reiter Favoriten sobald gewählt), Utopia, Statistik, Historie (Hall of Fame, Ewige Tabelle mit Jahreswahl).
 - Teamseite: Kacheln mit Platzierung, Team-Einstellungen (Farbe, Coach, Motto). Coach und Motto gelten je Saison: lokal unter pl-team-JAHR, für alle über src/teams.json {"JAHR":{"Teamnr":{"coach","motto"}}}. Teams schicken neue Namen per Knopf, der Betreiber trägt sie ein.
 - Hall of Fame zeigt den Coach des jeweiligen Jahres (aus teams.json).
