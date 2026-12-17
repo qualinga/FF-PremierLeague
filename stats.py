@@ -8,7 +8,7 @@ Gezählt werden nur Spieler in der Startelf, Woche 1-14 der Regular Season.
 Schreibt in jede src/data*.json:
   ts  Teamwerte (Touchdowns, Yards, Fumbles, Targets, Red Zone, Endzone, Kicker, Defense, Drops, Drives)
   sp  Stopps in den letzten 5 Yards
-  pk  Spieler-Ranglisten fum, stop, catch, drops (pts kommt aus update.py)
+  pk  Spieler-Ranglisten fum, stop, catch, drops, sneak (pts kommt aus update.py)
   nb  Karten für Notable Stats (Chancentod, Sack-Magnet ...)"""
 import collections, csv, gzip, json, re, sys, tempfile, urllib.request
 from pathlib import Path
@@ -197,6 +197,7 @@ def season(d, year, sl, pfr, byname):
                     done[t]["one"] |= end <= 1
                     continue  # je Team und Drive nur einmal
                 done[t] = {"g": g, "one": end <= 1}
+        sneaked = False
         for t, x in done.items():
             T["drv"][t] += 1
             T["drv1"][t] += x["one"]
@@ -210,6 +211,9 @@ def season(d, year, sl, pfr, byname):
             else:
                 T["sneak"][t] += 1  # Touchdown eines Spielers, der nicht in der eigenen Startelf stand
                 T["sneakopp"][t] += S.get(scorer[0]) == opp[w].get(t)
+                sneaked = True
+        if sneaked and S.get(scorer[0]) is not None:  # Sneaky Pete: Starter holt den TD, den ein Starter eines anderen Teams fast hatte (je Drive einmal)
+            pl[scorer[0], S[scorer[0]]]["sneak"] += 1
 
     # Drops (Pro Football Reference)
     for r in rows(fetch("drops", year)):
@@ -242,6 +246,7 @@ def season(d, year, sl, pfr, byname):
     pk["catch"] = top(lambda c: round(c["rec"] / c["tgt"] * 100, 1), lambda c: f"{c['rec']} von {c['tgt']}",
                       lambda c: c["tgt"] >= 30, rev=False)
     pk["drops"] = top(lambda c: c["drops"], lambda c: "", lambda c: c["drops"])
+    pk["sneak"] = top(lambda c: c["sneak"], lambda c: "", lambda c: c["sneak"])
 
     # Karten für Notable Stats: [Überschrift, Team, große Zeile, Text]
     best = lambda key, ok=lambda c: True: max(((c[key], g, t) for (g, t), c in pl.items() if ok(c) and g in back),

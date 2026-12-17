@@ -417,6 +417,12 @@ def compute(d, extra=None):
         for x, i, t, _ in stop:
             if x == v:
                 add("So close, Bro", C_DET, True, [t], f"{label(P[i])}: {v} Mal kurz vor der Endzone gestoppt")
+    sneak = (d.get("pk") or {}).get("sneak")
+    if sneak:
+        v = sneak[0][0]
+        for x, i, t, _ in sneak:
+            if x == v:
+                add("Sneaky Pete", C_DET, False, [t], f"{label(P[i])}: {v} Touchdown{'' if v == 1 else 's'} geklaut, nachdem ein anderer Starter kurz davor gestoppt wurde")
 
     # ---------- Kicker, Defense, Coaching ----------
     if tm:

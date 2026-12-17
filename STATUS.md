@@ -3,12 +3,15 @@
 Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-ID, keine Benutzernamen, keine Nachnamen. Vornamen oder Spitznamen der Coaches sind erlaubt (Betreiber, 17.12.).
 
 ## Was die App kann
-- Drei Jahre: docs/index.html (2026), docs/2025.html, docs/2024.html, Umschalter auf der Startseite. Gleiche Vorlage für alle.
+- Drei Jahre: docs/index.html (2026), docs/2025.html, docs/2024.html. Umschalter groß auf der Startseite und klein oben auf jeder Seite (außer Historie); man bleibt im selben Reiter. Gleiche Vorlage für alle.
+- Teamnamen: überall der heutige Name (build.py ersetzt alte Namen, auch in Folien- und Award-Texten). Der Name der Saison steht als D.then auf der Teamseite („2024 noch als …“). Hall of Fame behält die damaligen Namen.
 - Menü: Start, Team, Duell, Spiele, Spieler, Awards (alle Jahre, Reiter Favoriten sobald gewählt), Utopia, Statistik, Historie (Hall of Fame, Ewige Tabelle mit Jahreswahl).
 - Teamseite: Kacheln mit Platzierung, Team-Einstellungen (Farbe, Coach, Motto). Coach und Motto gelten je Saison: lokal unter pl-team-JAHR, für alle über src/teams.json {"JAHR":{"Teamnr":{"coach","motto"}}}. Teams schicken neue Namen per Knopf, der Betreiber trägt sie ein.
 - Hall of Fame zeigt den Coach des jeweiligen Jahres (aus teams.json).
-- Spielerliste mit Fantasy-Team, Logo und Teamfarbe (Kader Woche 14).
-- Start-Tour (intro) erklärt jede Rubrik. Beim Jahreswechsel (#y) wird sie übersprungen.
+- Spielerliste mit Fantasy-Team, Logo und Teamfarbe (Kader Woche 14). Free Agents gleich gebaut, graue Farbe und FA-Plakette.
+- Start-Tour (intro) erklärt jede Rubrik, einmal je Browser-Sitzung. Häkchen „Nicht mehr anzeigen“ (localStorage pl-nointro), wieder aufrufbar über „Start-Tour ansehen“ unten auf Start.
+- Update-Hinweis: Neue Funktionen stehen in NEWS (template.html, neuester Eintrag oben, eindeutiger Schlüssel). Neue Daten erkennt die App an ALL.updated (Datum der aktuellen Saison). Gesehenes merkt sie unter pl-seen-v und pl-seen-d. Mit Tour: Kasten „Neu seit deinem letzten Besuch“ oben in der Tour, ohne Tour: eigenes Fenster.
+- Ranglisten Bester/Schwächster Einzelstarter zeigen Spieler und Woche, Beste/Schwächste Woche und Höchste Niederlage Woche und Gegner (5. Feld note in R(), info.js).
 
 ## Daten
 - update.py: aktuelle Saison nach src/data.json (Umgebungsvariable SLEEPER_LEAGUE_ID).
@@ -16,9 +19,9 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 - build.py: baut alle Seiten, rechnet die Ewige Tabelle, setzt teams.json und hall.json ein.
 - awards.py: rechnet beim Bauen alle Awards je Saison nach festen Regeln (Regeln oben in der Datei, Erklärtexte in info.js). Gleichstand = alle bekommen den Award. Fehlen Daten, entfällt der Award (Ausnahme: Buzzer-Beater 2026 bleibt der gespeicherte, weil data.json kein Feld lp hat). `python3 awards.py` zeigt Abweichungen zu den gespeicherten Awards.
 - src/awardsdata.json: Verletzungen (Out/Doubtful) und Bye Weeks je Saison von nflverse, erzeugt mit tools/awardsdata.py.
-- src/favs.json: Lieblings-Awards je Saison (Award-Titel wie in info.js, z. B. "Der Platzhirsch"). Leer = kein Reiter Favoriten.
+- src/favs.json: Lieblings-Awards je Saison (Award-Titel wie in info.js, z. B. "Der Platzhirsch"). Seit 17.12. 26 Favoriten des Betreibers, gleiche Liste für alle drei Jahre.
 - Teamnummer 0-9 ist in allen Jahren dasselbe Team (Zuordnung über Sleeper-Besitzer). Namen je Jahr, Logos und Farben gleich.
-- stats.py: Spielzug-Werte für alle drei Saisons nach denselben Regeln (nflverse Play-by-Play, Drops von Pro Football Reference): ts (Teamwerte inkl. Drives drv/stopnotd/tdsame/tdother/sneak/sneakopp/drv1/stopnotd1), sp (Stopps), pk fum/stop/catch/drops, nb (Karten in Notable Stats). Läuft ohne Liga-ID, lädt die Dateien in einen Temp-Ordner. Nach update.py erneut laufen lassen.
+- stats.py: Spielzug-Werte für alle drei Saisons nach denselben Regeln (nflverse Play-by-Play, Drops von Pro Football Reference): ts (Teamwerte inkl. Drives drv/stopnotd/tdsame/tdother/sneak/sneakopp/drv1/stopnotd1), sp (Stopps), pk fum/stop/catch/drops/sneak (sneak: Starter holt den TD, nachdem ein Starter eines anderen Teams in den letzten 5 Yards gestoppt wurde, je Drive einmal; Award Sneaky Pete), nb (Karten in Notable Stats). Läuft ohne Liga-ID, lädt die Dateien in einen Temp-Ordner. Nach update.py erneut laufen lassen.
 - slides.py: baut alle 50 Auswertungen (Folien) für 2024 und 2025 aus Liga-Daten und nflverse (Snaps, Verletzungsberichte, Uhrzeit je Spielzug) plus Feld lp (Duelle, die der letzte Punkte-Spielzug drehte). 2026: Folien bleiben handgetextet, nur Drops, Spieler-Statistiken und Kurz vor dem Ziel 2/3 werden an stats.py angeglichen. Reihenfolge: stats.py, slides.py, build.py.
 - Fest aus 2026 (nicht automatisch): die übrigen Folientexte 2026.
 - Alte Berechnungen (nur noch Nachschlagen): tools/alt/.
@@ -31,6 +34,7 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 - Grün und Orange nur für gut und schlecht.
 - Design: Navy #04263A, Karten #0E3550, Gold #D2A346, Weinrot #672436 (sparsam, nie als Text auf Navy), Creme #F2F0E4; Schriften Anton und Inter.
 - Jede neue Rubrik auch in die Start-Tour und bei Bedarf in die Hinweise (HINT) aufnehmen.
+- Jede sichtbare Neuerung als Eintrag in NEWS (template.html) mit neuem Schlüssel, sonst sieht niemand den Update-Hinweis.
 
 ## Arbeitsweise
 - Diese Datei ist der einzige Ort für den Projektstand. Nach jeder Änderung "Was die App kann", "Offen" und "Bekannt" nachziehen.
@@ -40,7 +44,7 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 
 ## Offen
 1. Folientexte 2024/2025 sind aus Textbausteinen, schlichter als 2026. Bei Bedarf einzelne Folien von Hand nachschärfen.
-2. Award-Favoriten: Liga stimmt im Chat ab, Ergebnis in src/favs.json eintragen.
+2. Award-Favoriten: vorläufig die Liste des Betreibers. Stimmt die Liga anders ab, src/favs.json anpassen.
 3. Hall of Fame: NFL-Fantasy-Jahre bis 2023 ergänzen (hall.json). Sleeper beginnt 2024, NFL.com hat keine Fantasy-Ligen mehr. Der Commissioner (Wild Hogs) prüft den ESPN-Import; danach ESPN-Schnittstelle (Liga-ID plus Cookies espn_s2 und SWID, nur lokal) oder Daten von Hand. Coach-Namen der alten Jahre dann in teams.json.
 4. Vor September 2027: neue Saison und weniger als 14 Wochen (feste 14 und 126 in der Vorlage).
 5. Playoffs sind nirgends ausgewertet ausser in der Hall of Fame.

@@ -25,6 +25,7 @@ const EXPL={
 'Die sichere Bank':'Die zehn Spielpläne wurden auf alle 3.628.800 möglichen Arten verteilt. Der Wert zeigt, wie oft das Team dabei unter den besten sechs landet.',
 'Der Riesentöter':'Siege gegen ein Team, das in dieser Woche zu den drei punktbesten gehörte.',
 'Hot Potato':'Die meisten Fumbles eines einzelnen Spielers in der Startelf, Woche 1 bis 14.',
+'Sneaky Pete':'Ein Starter wird in den letzten 5 Yards gestoppt, und dann holt sich ein Starter eines anderen Teams den Touchdown. Gezählt wird, wer das am häufigsten geschafft hat. Je Drive einmal, Woche 1 bis 14.',
 'So close, Bro':'Die meisten Stopps eines Spielers: Lauf oder Catch endet in den letzten 5 Yards, ohne Touchdown. Nur Wochen in der Startelf.',
 'Return to Sender':'Schlechteste Catch-Quote eines Spielers mit mindestens 30 Anspielen in der Startelf.',
 'Fäustlinge':'Anteil gefangener Anspiele aller gestarteten Running Backs, Wide Receiver und Tight Ends zusammen.',
@@ -86,7 +87,11 @@ const EXPL={
 const wk=t=>G[t].map(g=>g.me.pts),mean=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
 const streak=(t,win)=>{let c=0,m=0;G[t].forEach(g=>{c=(g.me.pts>g.op.pts)===win?c+1:0;m=Math.max(m,c)});return m};
 const starts=(t,fn)=>fn(G[t].flatMap((g,w)=>g.me.s.map(i=>P[i].w[w])));
-const R=(title,fn,d=0,low=false)=>({title,v:T.map(x=>fn(x.t)),d,low});
+const R=(title,fn,d=0,low=false,note)=>({title,v:T.map(x=>fn(x.t)),d,low,note});
+/* Zusatzzeile in der Rangliste: welcher Spieler, welche Woche, gegen wen */
+const topStart=(t,hi)=>{let b=null;G[t].forEach((g,w)=>g.me.s.forEach(i=>{const v=P[i].w[w];if(!b||(hi?v>b.v:v<b.v))b={i,w,v}}));return b};
+const startNote=hi=>t=>{const b=topStart(t,hi);return b?`${esc(P[b.i].n)} · Woche ${b.w+1}`:''};
+const weekNote=(val,hi)=>t=>{const a=G[t].map(val),w=a.indexOf(hi?Math.max(...a):Math.min(...a));return w<0?'':`Woche ${w+1} gegen ${esc(N[G[t][w].op.t])}`};
 const PR={'Der Spielmacher':'QB','Der Kilometerfresser':'RB','Die Fangmaschine':'WR','Der Turm':'TE','Der Punktefuß':'K','Die Betonmauer':'DEF','Der Rohrkrepierer':'QB','Die Sackgasse':'RB','Die Luftnummer':'WR','Das Phantom':'TE','Der Wackelfuß':'K','Das Scheunentor':'DEF'};
 const close=t=>G[t].reduce((s,g)=>{const d=g.me.pts-g.op.pts;return Math.abs(d)<10?s+Math.sign(d):s},0),sched=t=>N.reduce((s,_,o)=>o===t?s:s+rec(o,t).W,0)/9;
 const RANK={
@@ -96,16 +101,16 @@ const RANK={
 'Der Hindernislauf':()=>R('Ø Siege der anderen mit diesem Spielplan',sched,1,true),
 'Der Platzhirsch':()=>R('Siege gegen alle (von 126)',t=>T[t].all),
 'Die Touchdown-Maschine':()=>R('Touchdowns der Startelf',t=>D.tm[t].td),
-'Die Explosion':()=>R('Beste Woche',t=>Math.max(...wk(t)),2),
-'Der Kellerbesuch':()=>R('Schwächste Woche',t=>Math.min(...wk(t)),2,true),
+'Die Explosion':()=>R('Beste Woche',t=>Math.max(...wk(t)),2,false,weekNote(g=>g.me.pts,1)),
+'Der Kellerbesuch':()=>R('Schwächste Woche',t=>Math.min(...wk(t)),2,true,weekNote(g=>g.me.pts,0)),
 'Die Welle':()=>R('Längste Siegesserie',t=>streak(t,true)),
 'Dauerparker auf dem Pannenstreifen':()=>R('Längste Niederlagenserie',t=>streak(t,false),0,false),
 'Die Handbremse':()=>R('Punkte pro Woche',t=>mean(wk(t)),1,true),
-'Der Fußabtreter der Liga':()=>R('Höchste Niederlage',t=>Math.max(...G[t].map(g=>g.op.pts-g.me.pts)),2),
+'Der Fußabtreter der Liga':()=>R('Höchste Niederlage',t=>Math.max(...G[t].map(g=>g.op.pts-g.me.pts)),2,false,weekNote(g=>g.op.pts-g.me.pts,1)),
 'Das Uhrwerk':()=>R('Streuung',t=>sd(wk(t)),1,true),
 'Die Achterbahn':()=>R('Streuung',t=>sd(wk(t)),1),
-'Die Rakete':()=>R('Bester Einzelstarter',t=>starts(t,a=>Math.max(...a)),1),
-'Der Rückwärtsgang':()=>R('Schwächster Einzelstarter',t=>starts(t,a=>Math.min(...a)),1,true),
+'Die Rakete':()=>R('Bester Einzelstarter',t=>starts(t,a=>Math.max(...a)),1,false,startNote(1)),
+'Der Rückwärtsgang':()=>R('Schwächster Einzelstarter',t=>starts(t,a=>Math.min(...a)),1,true,startNote(0)),
 'Klebehand-Kommissar':()=>R('Fumbles',t=>D.tm[t].fum,0,true),
 'Die Butterfinger-Fabrik':()=>R('Fumbles',t=>D.tm[t].fum),
 'Der Geschenkeverteiler':()=>R('QB-Interceptions',t=>D.tm[t].int),
@@ -121,7 +126,7 @@ const rankTable=(r,hl,bad)=>{const s=r.low?1:-1;return `<table><tr><th>Platz</th
 function openSheet(title,body){const s=$('#sheet');s.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><button data-close style="float:right" aria-label="Schließen">✕</button><h2>${esc(title)}</h2>${body}</div>`;s.hidden=false;decorate()}
 function closeSheet(){$('#sheet').hidden=true}
 function openAward(i){const a=D.awards[i];S.hl=a.team;const has=rankOf(a.title)||SL[a.title];
-const PLN={'Hot Potato':'Patrick Mahomes','So close, Bro':'Derrick Henry','Die Traumehe':'Jahmyr Gibbs','Return to Sender':'Parker Washington'}[a.title],plid=PLN&&Object.keys(P).find(k=>P[k].n===PLN);
+const plid=PRANK[a.title]&&((D.pk||{})[PRANK[a.title][0]]||[]).find(x=>x[2]===a.team)?.[1];
 openSheet(nick(a.title),`<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p>${PRANK[a.title]?`<button class="on" data-prank="${esc(a.title)}" style="width:100%;margin-bottom:8px">Zur Rangliste →</button>`:''}${plid?`<button class="on" data-pl="${plid}" style="width:100%">Zum Spieler →</button>`:a.title==='Fäustlinge'?`<button class="on" data-stat="cqall" style="width:100%">Alle 10 Teams →</button>`:has?`<button class="on" data-to="${i}" style="width:100%">Zur Rangliste →</button>`:`<button class="on" data-go="wochen" style="width:100%" onclick="S.week=7">Zu Woche 8 →</button>`}`)}
 function toTable(i){const a=D.awards[i];closeSheet();mark();const k=statOf(a.title);if(k){S.stat=k;view='stat'}else{S.slide=SL[a.title];view='slide'}render(true)}
 const slideHelp={tabelle:'Endstand: Bilanz aus Siegen und Niederlagen, eigene Punkte und Punkte der Gegner. Platz 1 bis 6 kommen in die Playoffs.',glueck:'Spielplan-Glück: echte Siege minus erwartete Siege. Erwartet ist, wie oft deine Wochenpunkte im Schnitt gegen alle anderen gereicht hätten.',gluecks2:'Glückssieg: gewonnen mit unterdurchschnittlichen Punkten. Pechniederlage: verloren trotz starker Punkte.',knapp:'Alle Duelle mit weniger als 10 Punkten Abstand.',haette:'Duelle, die an einem einzigen Spieler hingen, verglichen mit seinem Saisonschnitt.',fumble:'Duelle, die ohne die Fumbles (verlorene Bälle) anders ausgegangen wären.',konto:'Vier Arten von Glück, jeweils in Siegen gemessen und gleich gewichtet. Plus heißt Glück, Minus heißt Pech.',tausch:'Was passiert, wenn zwei Teams ihre Spielpläne tauschen.',auslosung:'Eine alternative Verteilung der Spielpläne, bei gleichen Wochenpunkten.',serien:'Längste Serien und häufigste Wochenbeste oder -letzte.',wochen:'Das punktbeste und das punktschwächste Team jeder Woche.',positionen:'Pro Position das beste und das schwächste Team.',einzel:'Die höchste und die niedrigste Punktzahl eines einzelnen Starters.'};
