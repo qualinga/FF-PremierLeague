@@ -1,11 +1,12 @@
-# Projektstand (16.12.2026)
+# Projektstand (17.12.2026)
 
-Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-ID, keine Benutzernamen, keine echten Namen eintragen.
+Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-ID, keine Benutzernamen, keine Nachnamen. Vornamen oder Spitznamen der Coaches sind erlaubt (Betreiber, 17.12.).
 
 ## Was die App kann
 - Drei Jahre: docs/index.html (2026), docs/2025.html, docs/2024.html, Umschalter auf der Startseite. Gleiche Vorlage für alle.
-- Menü: Start, Team, Duell, Spiele, Spieler, Awards (nur 2026), Utopia, Statistik, Historie (Hall of Fame, Ewige Tabelle mit Jahreswahl).
-- Teamseite: Kacheln mit Platzierung, Team-Einstellungen (Farbe, Coach, Motto; nur lokal, für alle über src/teams.json).
+- Menü: Start, Team, Duell, Spiele, Spieler, Awards (alle Jahre, Reiter Favoriten sobald gewählt), Utopia, Statistik, Historie (Hall of Fame, Ewige Tabelle mit Jahreswahl).
+- Teamseite: Kacheln mit Platzierung, Team-Einstellungen (Farbe, Coach, Motto). Coach und Motto gelten je Saison: lokal unter pl-team-JAHR, für alle über src/teams.json {"JAHR":{"Teamnr":{"coach","motto"}}}. Teams schicken neue Namen per Knopf, der Betreiber trägt sie ein.
+- Hall of Fame zeigt den Coach des jeweiligen Jahres (aus teams.json).
 - Spielerliste mit Fantasy-Team, Logo und Teamfarbe (Kader Woche 14).
 - Start-Tour (intro) erklärt jede Rubrik. Beim Jahreswechsel (#y) wird sie übersprungen.
 
@@ -13,9 +14,15 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 - update.py: aktuelle Saison nach src/data.json (Umgebungsvariable SLEEPER_LEAGUE_ID).
 - history.py: Vorjahre nach src/data-2024.json und data-2025.json.
 - build.py: baut alle Seiten, rechnet die Ewige Tabelle, setzt teams.json und hall.json ein.
+- awards.py: rechnet beim Bauen alle Awards je Saison nach festen Regeln (Regeln oben in der Datei, Erklärtexte in info.js). Gleichstand = alle bekommen den Award. Fehlen Daten, entfällt der Award (Ausnahme: Buzzer-Beater 2026 bleibt der gespeicherte, weil data.json kein Feld lp hat). `python3 awards.py` zeigt Abweichungen zu den gespeicherten Awards.
+- src/awardsdata.json: Verletzungen (Out/Doubtful) und Bye Weeks je Saison von nflverse, erzeugt mit tools/awardsdata.py.
+- src/favs.json: Lieblings-Awards je Saison (Award-Titel wie in info.js, z. B. "Der Platzhirsch"). Leer = kein Reiter Favoriten.
 - Teamnummer 0-9 ist in allen Jahren dasselbe Team (Zuordnung über Sleeper-Besitzer). Namen je Jahr, Logos und Farben gleich.
-- Fest aus 2026 (nicht automatisch): Awards, Folientexte, ts (Spielzug-Teamwerte), sp (Stopps), pk ausser "pts", sechs Karten in notable(), Drive-Zahlen im STATS-Block der Vorlage. Vorjahre haben diese Werte nicht (PAST in template.html).
-- Alte Berechnungen als Vorlage: tools/alt/.
+- stats.py: Spielzug-Werte für alle drei Saisons nach denselben Regeln (nflverse Play-by-Play, Drops von Pro Football Reference): ts (Teamwerte inkl. Drives drv/stopnotd/tdsame/tdother/sneak/sneakopp/drv1/stopnotd1), sp (Stopps), pk fum/stop/catch/drops, nb (Karten in Notable Stats). Läuft ohne Liga-ID, lädt die Dateien in einen Temp-Ordner. Nach update.py erneut laufen lassen.
+- slides.py: baut alle 50 Auswertungen (Folien) für 2024 und 2025 aus Liga-Daten und nflverse (Snaps, Verletzungsberichte, Uhrzeit je Spielzug) plus Feld lp (Duelle, die der letzte Punkte-Spielzug drehte). 2026: Folien bleiben handgetextet, nur Drops, Spieler-Statistiken und Kurz vor dem Ziel 2/3 werden an stats.py angeglichen. Reihenfolge: stats.py, slides.py, build.py.
+- Fest aus 2026 (nicht automatisch): die übrigen Folientexte 2026.
+- Alte Berechnungen (nur noch Nachschlagen): tools/alt/.
+- Automatik: Workflow 'Daten aktualisieren' läuft Di+Do 14:23 UTC, Secret SLEEPER_LEAGUE_ID gesetzt, erster manueller Lauf am 17.12. grün (keine Änderungen).
 
 ## Wünsche und Regeln
 - Keine Doppelungen: jede Statistik gibt es genau einmal, alle Knöpfe führen dorthin. Ein Name je Statistik (Award-Spitzname).
@@ -32,14 +39,17 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 - Der Betreiber committet und pusht selbst mit GitHub Desktop. Vorher "Fetch origin".
 
 ## Offen
-1. Drops, Red Zone, Stopps, Entscheidungen in letzter Minute für alle Jahre.
-2. Awards für alle Jahre nach festen Regeln; Teams stimmen über Favoriten ab; Übersicht zeigt Favoriten, Knopf zu allen.
-3. Hall of Fame: NFL-Fantasy-Jahre ergänzen (hall.json). Die alte NFL-Schnittstelle leitet nur noch um; der Betreiber liefert die Meister. ESPN-Import (espn.com/importnfl) ungeprüft.
+1. Folientexte 2024/2025 sind aus Textbausteinen, schlichter als 2026. Bei Bedarf einzelne Folien von Hand nachschärfen.
+2. Award-Favoriten: Liga stimmt im Chat ab, Ergebnis in src/favs.json eintragen.
+3. Hall of Fame: NFL-Fantasy-Jahre bis 2023 ergänzen (hall.json). Sleeper beginnt 2024, NFL.com hat keine Fantasy-Ligen mehr. Der Commissioner (Wild Hogs) prüft den ESPN-Import; danach ESPN-Schnittstelle (Liga-ID plus Cookies espn_s2 und SWID, nur lokal) oder Daten von Hand. Coach-Namen der alten Jahre dann in teams.json.
 4. Vor September 2027: neue Saison und weniger als 14 Wochen (feste 14 und 126 in der Vorlage).
-5. Automatik: Workflow "Daten aktualisieren" ist noch nie gelaufen (Stand 16.12.). Secret SLEEPER_LEAGUE_ID prüfen, einmal "Run workflow".
-6. Playoffs sind nirgends ausgewertet ausser in der Hall of Fame.
+5. Playoffs sind nirgends ausgewertet ausser in der Hall of Fame.
 
 ## Bekannt
 - 2024: Jeanty From The Block hat 1 Punkt mehr als in Sleepers eigener Tabelle.
 - 2024/2025: Teams ohne Teamnamen bei Sleeper tragen den heutigen Namen. Vorjahre zeigen kein NFL-Team beim Spieler.
+- Awards: Waiver-Zauberer und Reue-Drop werden aus den Kadern je Woche abgeleitet (Sleeper-Transaktionen sind nicht gespeichert); Tausche werden nur grob erkannt.
+- Awards 2026: Bye-Week-Blindflug entfällt, laut Daten stand kein Starter mit Bye in der Startelf (alter Wert war falsch). Geisterfahrer gibt es 2024/2025 nicht (kein Starter mit Out).
+- 2026 neu gerechnet (17.12.): Drops je Team 1-2 höher als vorher (Pro Football Reference hat nachgezählt), Drive-Zahlen weichen um 1-3 ab, dazu kleine Abweichungen bei Fumbles (Pasi Falcons), Touchdowns (Chaos Crew), Red-Zone-TD (Greece Saints), WR-Yards.
+- Folien "Der letzte Spielzug" und "Spät gedreht": Fantasy-Punkte pro Spielzug sind nachgerechnet (Half-PPR, Fumble verloren −3). Kicker- und Defense-Punkte ohne eigenen Spielzug zählen zum Spielende; solche Fälle gelten nie als Wendepunkt.
 - Die Stats-Adresse von Sleeper (/v1/stats/nfl/...) steht nicht in der offiziellen Doku.

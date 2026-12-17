@@ -4,7 +4,7 @@ Aufruf: SLEEPER_LEAGUE_ID=... python3 update.py   (danach: python3 build.py)
 Es werden keine Benutzernamen geholt oder gespeichert.
 
 Automatisch: Spieltage, Tabelle, Punkte, Spieler, Draft, Ranglisten, All-Star-Teams.
-Noch fest (Stand Ende Regular Season 2026): Awards, Folientexte, Redzone-/Stopp-Werte."""
+Awards rechnet build.py (awards.py). Noch fest (Stand Ende Regular Season 2026): Folientexte, Redzone-/Stopp-Werte."""
 import collections, datetime, json, os, sys, urllib.request
 from pathlib import Path
 
@@ -30,7 +30,7 @@ def main():
     state, league = get("state/nfl"), get(f"league/{lid}")
     season = league["season"]
     if season != old.get("season", "2026"):
-        sys.exit(f"Neue Saison ({season}): Awards und Texte passen dann nicht mehr. Erst die App umstellen.")
+        sys.exit(f"Neue Saison ({season}): Texte passen dann nicht mehr. Erst die App umstellen.")
     if season < state["season"] or state["season_type"] == "post":
         n = LAST_WEEK
     elif state["season_type"] == "regular":

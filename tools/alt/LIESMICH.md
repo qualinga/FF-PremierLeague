@@ -1,5 +1,7 @@
 # Alte Spielzug-Skripte (nur Vorlage)
 
+Ersetzt durch `stats.py` im Projektordner (rechnet alle Saisons nach denselben Regeln). Diese Dateien nur noch zum Nachschlagen.
+
 So wurden 2026 Red Zone, Endzone, Stopps und Spieler-Ranglisten berechnet. Nicht direkt lauffähig:
 sie erwarten lokale Dateien unter /tmp/nfl/ und feste Pfade. Für alle Jahre neu aufbauen.
 

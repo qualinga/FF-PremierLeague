@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Baut die App: src/ -> docs/. Aufruf im Projektordner: python3 build.py
 Je Saison eine Seite: index.html (aktuell), 2025.html, 2024.html."""
-import json
+import json, sys
 from pathlib import Path
+sys.dont_write_bytecode = True  # kein __pycache__-Ordner im Projekt
+import awards
 
 root = Path(__file__).parent
 read = lambda name: (root / "src" / name).read_text(encoding="utf-8")
@@ -34,7 +36,9 @@ every = {"names": now["names"], "years": {y: season(json.loads(read(src))) for y
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
 for year, (page, src) in pages.items():
-    html = template.replace("/*DATA*/null", read(src))
+    d = json.loads(read(src))  # Awards nach festen Regeln (awards.py), Favoriten aus favs.json
+    d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
+    html = template.replace("/*DATA*/null", json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     html = html.replace("/*TEAMS*/{}", read("teams.json").strip())
     html = html.replace("/*HALL*/[]", read("hall.json").strip())
     html = html.replace("/*ALL*/null", json.dumps(every, ensure_ascii=False, separators=(",", ":")))

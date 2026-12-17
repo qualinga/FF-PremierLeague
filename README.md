@@ -13,7 +13,12 @@ App der Fantasy-Liga, Saisons 2024 bis 2026. Projektstand und offene Punkte: [ST
 | `src/teams.json` | Coach und Motto je Team | ja |
 | `src/hall.json` | Hall of Fame | ja |
 | `update.py`, `history.py` | Daten von Sleeper holen | selten |
-| `tools/alt/` | alte Spielzug-Skripte als Vorlage | nein |
+| `stats.py` | Spielzug-Werte aller Saisons (Red Zone, Stopps, Drops, Drives) von nflverse | nach jedem Update |
+| `slides.py` | Auswertungen (Folien) 2024/2025, gleicht 2026-Zahlen an | nach `stats.py` |
+| `awards.py` | Awards nach festen Regeln, läuft beim Bauen mit | selten |
+| `src/favs.json` | Lieblings-Awards je Saison | ja |
+| `tools/awardsdata.py` | Verletzungen und Bye Weeks nach `src/awardsdata.json` | selten |
+| `tools/alt/` | alte Spielzug-Skripte, ersetzt durch `stats.py` | nein |
 | `src/fonts.css` | eingebettete Schriften | nein |
 | `assets/` | Original-Logo | ja |
 | `docs/` | fertige App, wird veröffentlicht | nur Icons und manifest.json |
@@ -37,6 +42,6 @@ Die HTML-Dateien in `docs/` nie direkt bearbeiten, sie werden beim Bauen übersc
 `update.py` holt die Daten von Sleeper, der Ablauf `.github/workflows/update.yml` startet es dienstags und donnerstags.
 Die Liga-ID steht nicht im Code, sondern bei GitHub unter Settings → Secrets and variables → Actions als `SLEEPER_LEAGUE_ID`.
 
-Noch nicht automatisch: Awards, Folientexte, Redzone-/Stopp-Werte und der Wechsel auf eine neue Saison.
+Noch nicht automatisch: Folientexte 2026, `stats.py` und `slides.py` (von Hand nach einem Update: `python3 stats.py`, `python3 slides.py`, `python3 build.py`) und der Wechsel auf eine neue Saison.
 
 Nach einem automatischen Update zuerst in GitHub Desktop "Fetch origin" und "Pull", dann erst selbst ändern.
