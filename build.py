@@ -44,6 +44,11 @@ for _, src in pages.values():
         if old != now["names"][t]:
             oldnames[old] = t
 every["updated"], every["weeks"] = now.get("updated", ""), len(now["weeks"])
+# Playoffs aus playoffs.py (fehlt die Datei, zeigt die App einfach keine Playoffs)
+po_file = root / "src" / "playoffs.json"
+PO = json.loads(po_file.read_text(encoding="utf-8")) if po_file.exists() else {}
+every["po"] = PO
+every["then"] = {y: json.loads(read(src))["names"] for y, (_, src) in pages.items()}  # Teamnamen der Saison (Historie)
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
 for year, (page, src) in pages.items():
@@ -51,6 +56,9 @@ for year, (page, src) in pages.items():
     d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
     ev = root / "src" / f"events-{year}.json"  # Einzelfälle aus stats.py
     d["kz"] = kennzahlen.catalog(d, awards.load_extra().get(year), json.loads(ev.read_text(encoding="utf-8")) if ev.exists() else None)
+    d["po"] = PO.get(year)
+    pw = root / "src" / f"pw-{year}.json"  # Spielerwerte je Woche aus spielerwochen.py
+    d["pw"] = json.loads(pw.read_text(encoding="utf-8")) if pw.exists() else {}
     then = d["names"]
     text = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
     coach = lambda t: (json.loads(read("teams.json")).get(year, {}).get(str(t)) or {}).get("coach")

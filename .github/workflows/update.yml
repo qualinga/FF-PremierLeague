@@ -17,15 +17,20 @@ jobs:
       - name: Daten holen
         env:
           SLEEPER_LEAGUE_ID: ${{ secrets.SLEEPER_LEAGUE_ID }}
-        run: python3 update.py
+        run: |
+          python3 update.py
+          python3 playoffs.py
       - name: App bauen und veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- src/data.json; then exit 0; fi
+          if [ -f src/playoffs.json ]; then git add -N src/playoffs.json; fi
+          if git diff --quiet -- src/data.json src/playoffs.json; then exit 0; fi
           python3 build.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Daten automatisch aktualisiert" src/data.json docs/*.html
+          git add src/data.json docs/*.html
+          if [ -f src/playoffs.json ]; then git add src/playoffs.json; fi
+          git commit -m "Daten automatisch aktualisiert"
           git push
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
