@@ -302,9 +302,9 @@ def compute(d, extra=None):
                     top6[t] += 1
         share = {t: round(pct(top6[t], 3628800), 1) for t in T}
         tg, v = winners(share, "max")
-        add("Die sichere Bank", C_LUCK, False, tg, f"Playoffs in {f(v)} % aller Auslosungen")
+        add("Die sichere Bank", C_LUCK, False, tg, f"Playoffs in {f(v).removesuffix(',0')} % aller Auslosungen")
         tb, v = winners(share, "min")
-        add("Der Außenseiter", C_LUCK, True, tb, f"Playoffs nur in {f(v)} % aller Auslosungen")
+        add("Der Außenseiter", C_LUCK, True, tb, f"Playoffs nur in {f(v).removesuffix(',0')} % aller Auslosungen")
 
     # Gegen die Top 3 der Woche
     top = {t: [0, 0] for t in T}
