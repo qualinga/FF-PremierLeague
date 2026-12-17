@@ -24,6 +24,17 @@ in dessen Startelf der Spieler in dieser Woche stand (Team zuerst, Entscheidung 
 Belege der Spielzug-Werte (Drops, Fumbles, Red Zone ...) kommen aus src/events-JAHR.json, das stats.py schreibt."""
 import itertools, json, statistics, sys
 from pathlib import Path
+
+import builtins, math
+
+
+def sum(it, start=0):
+    """Wie sum(), aber Kommazahlen exakt gerundet (math.fsum).
+    So kommt auf jeder Python-Version dieselbe Zahl heraus (ab 3.12 rechnet sum() anders)."""
+    it = list(it)
+    if isinstance(start, (int, float)) and all(isinstance(x, (int, float)) for x in it) and any(isinstance(x, float) for x in it + [start]):
+        return math.fsum(it + [start])
+    return builtins.sum(it, start)
 sys.dont_write_bytecode = True
 import awards
 from awards import Season, WEEKS, POS, POSNAME, winners, pct, label
@@ -78,7 +89,7 @@ def catalog(d, extra=None, ev=None):
         kz("pos_" + p, "Punkte " + POSNAME[p], G_FORM, f"Fantasy-Punkte aller gestarteten {POSNAME[p]} (Flex zählt mit).",
            "max", {t: round(sum(x[1] for x in own[t].values())) for t in T}, (good, bad), rel=["pts", "folie:teampos"],
            cols=["Spieler", "Starts", "Punkte"],
-           b={t: [[nm(i), s, r1(x)] for i, (s, x) in sorted(own[t].items(), key=lambda z: -z[1][1])] for t in T})
+           b={t: [[nm(i), s, r1(x)] for i, (s, x) in sorted(sorted(own[t].items()), key=lambda z: -z[1][1])] for t in T})
 
     games = {t: [[wk(w), N[opp(t, w)], res(t, w), "Sieg" if S.won(t, w) else "Niederlage"] for w in range(WEEKS)] for t in T}
     pf = {t: sum(pts(t, w) for w in range(WEEKS)) for t in T}
@@ -149,7 +160,7 @@ def catalog(d, extra=None, ev=None):
     if tm:
         kz("td", "Offense-Touchdowns", G_FORM, "Touchdowns der Startelf: Lauf, Fang und Pass, ohne Defense.", "max",
            {t: tm[t]["td"] for t in T}, ("Die Touchdown-Maschine", None), rel=["rzq", "ez_td"],
-           cols=["Spieler", "Touchdowns"], b={t: [[nm(i), x] for i, x in sorted(tdp[t].items(), key=lambda z: -z[1])] for t in T})
+           cols=["Spieler", "Touchdowns"], b={t: [[nm(i), x] for i, x in sorted(sorted(tdp[t].items()), key=lambda z: -z[1])] for t in T})
 
     # ---------- Draft und Kader ----------
     draft = d.get("draft") or []
@@ -196,12 +207,12 @@ def catalog(d, extra=None, ev=None):
         kz("waiver", "Bester Waiver-Pickup", G_DRAFT, "Punkte in der Startelf seit dem Pickup, bester Spieler je Team.", "max",
            {t: max([x for (i, o), x in gain.items() if o == t] or [0]) for t in T}, ("Der Waiver-Zauberer", None),
            rel=["redrop", "folie:waiver"], agg="max", cols=["Spieler", "Ab Woche", "Punkte in der Startelf"],
-           b={t: [[nm(i), wk(pick[i, o]), r1(x)] for (i, o), x in sorted(gain.items(), key=lambda z: -z[1]) if o == t and x > 0] for t in T})
+           b={t: [[nm(i), wk(pick[i, o]), r1(x)] for (i, o), x in sorted(sorted(gain.items()), key=lambda z: -z[1]) if o == t and x > 0] for t in T})
     fits = {"QB": {0}, "RB": {1, 2, 6}, "WR": {3, 4, 6}, "TE": {5, 6}, "K": {7}, "DEF": {8}}
     drop = {}
     for t in T:
         for w in range(WEEKS - 1):
-            for i in roster[t, w] - roster[t, w + 1]:
+            for i in sorted(roster[t, w] - roster[t, w + 1]):  # feste Reihenfolge, sonst ändert jedes Bauen die Seiten
                 came = roster[t, w + 1] - roster[t, w]
                 if any(i in roster[o, w + 1] and came & (roster[o, w] - roster[o, w + 1]) for o in T if o != t):
                     continue
@@ -226,7 +237,7 @@ def catalog(d, extra=None, ev=None):
            "min", {t: max([x[0] for (i, o), x in drop.items() if o == t] or [0]) for t in T}, (None, "Der Reue-Drop"),
            rel=["waiver", "folie:waiver2"], agg="max", cols=["Spieler", "Gedroppt nach Woche", "Verschenkte Punkte", "Danach bei"],
            views=[["Danach bei", 3, -1]],
-           b={t: [[nm(i), wk(w), x, after(i, w)] for (i, o), (x, w) in sorted(drop.items(), key=lambda z: -z[1][0]) if o == t and x > 0] for t in T})
+           b={t: [[nm(i), wk(w), x, after(i, w)] for (i, o), (x, w) in sorted(sorted(drop.items()), key=lambda z: -z[1][0]) if o == t and x > 0] for t in T})
 
     bench = {t: [(w, S.best_lineup(S.me(t, w), w) - pts(t, w)) for w in range(WEEKS)] for t in T}
     kz("bench", "Punkte auf der Bank liegen gelassen", G_DRAFT, "Bestmögliche Aufstellung minus echte Punkte, alle Wochen zusammen.",
@@ -430,13 +441,17 @@ def catalog(d, extra=None, ev=None):
         kz("stopnotd", "Drives nach Stopp ohne Touchdown", G_PLAY, "Drives, bei denen ein Starter kurz vor der Endzone gestoppt wurde und kein Touchdown mehr kam.",
            "min", ts["stopnotd"], ("Der Vollstrecker", "Knapp vorbei"), rel=["stop_p", "folie:goalline2"])
     if ts.get("sneak"):
-        kz("sneak", "Touchdowns weggeschnappt bekommen", G_PLAY,
-           "Ein eigener Starter wurde in den letzten 5 Yards gestoppt, den Touchdown machte dann ein Spieler, der nicht in der eigenen Startelf stand.",
-           "min", ts["sneak"], (None, "Das Sneak-Opfer"), pair="steal", rel=["stopnotd", "folie:goalline3"])
+        kz("sneak", "Touchdown nach Stopp an andere verloren", G_PLAY,
+           "Ein eigener Starter wurde in den letzten 5 Yards gestoppt, den Touchdown machte dann irgendein Spieler außerhalb der eigenen Startelf (auch Bank, Free Agent oder Starter eines anderen Teams).",
+           "min", ts["sneak"], (None, "Der Türöffner"), rel=["robbed", "steal", "stopnotd", "folie:goalline3"])
+    if ts.get("robbed"):
+        kz("robbed", "Touchdowns geklaut bekommen", G_PLAY,
+           "Ein eigener Starter wurde in den letzten 5 Yards gestoppt, den Touchdown machte dann ein Starter eines anderen Teams. Genau das Spiegelbild von Touchdowns geklaut.",
+           "min", ts["robbed"], (None, "Das Sneak-Opfer"), pair="steal", rel=["sneak", "stopnotd", "folie:goalline3"])
     if ts.get("steal"):
         kz("steal", "Touchdowns geklaut", G_PLAY,
            "Ein Starter eines anderen Teams wurde in den letzten 5 Yards gestoppt, den Touchdown machte dann ein eigener Starter. Je Drive einmal.",
-           "max", ts["steal"], ("Sneaky Pete", None), pair="sneak", rel=["stopnotd", "folie:goalline3"])
+           "max", ts["steal"], ("Sneaky Pete", None), pair="robbed", rel=["sneak", "stopnotd", "folie:goalline3"])
     if S.ps:
         catch = {}
         for t, w, i in starts:
@@ -449,7 +464,7 @@ def catalog(d, extra=None, ev=None):
         kz("catchq", "Catch-Quote", G_PLAY, "Catches geteilt durch Anspiele der gestarteten Running Backs, Wide Receiver und Tight Ends.", "max",
            {t: r1(pct(*team[t])) for t in T}, (None, "Fäustlinge"), rel=["drops", "catchq_p"], agg="none",
            cols=["Spieler", "Catches", "Anspiele", "Quote"],
-           b={t: [[nm(i), r, g, r1(pct(r, g))] for (i, o), (r, g) in sorted(catch.items(), key=lambda z: -z[1][1]) if o == t and g] for t in T})
+           b={t: [[nm(i), r, g, r1(pct(r, g))] for (i, o), (r, g) in sorted(sorted(catch.items()), key=lambda z: -z[1][1]) if o == t and g] for t in T})
 
     # ---------- Einzelspieler im Team (Spieler und Team immer zusammen) ----------
     def best_event(rows, best):
@@ -523,21 +538,25 @@ def catalog(d, extra=None, ev=None):
                cols=["Spieler", "Anzahl"], b=b)
     # Belege der Spielzug-Werte: jeder Einzelfall mit Woche, Gegner und Spieler
     yn = lambda x: "ja" if x else "nein"
+    # Drives (stats.py): Feld 7 = Name des Schützen (immer da), Feld 8 = Viertel des Stopps; ältere Dateien haben beides nicht
+    shooter = lambda e: nm(e[4]) if e[4] else (e[7] if len(e) > 7 and e[7] else "?")
+    qtr = lambda e: (("Q%d" % e[8]) if e[8] <= 4 else "OT") if len(e) > 8 and e[8] else "?"
     plays = {"drops": ("drop", ["Spieler", "Drops"], lambda e: [e[3]]),
-             "sneak": ("drv", ["Gestoppt", "Touchdown von", "Team des Schützen", "Direktes Duell"],
-                       lambda e: [nm(e[4]) if e[4] else "?", N[e[5]] if e[5] >= 0 else "kein Starter eines Teams",
-                                  yn(e[5] >= 0 and e[5] == opp(e[1], e[0] - 1))] if e[3] == "Touchdown weggeschnappt" else None),
+             "sneak": ("drv", ["Team des Schützen", "Gestoppt", "Touchdown von", "Direktes Duell", "Viertel"],
+                       lambda e: [shooter(e), yn(e[5] >= 0 and e[5] == opp(e[1], e[0] - 1)), qtr(e)] if e[3] == "Touchdown weggeschnappt" else None),
              "fum": ("fum", ["Spieler", "Verloren"], lambda e: [yn(e[3])]),
              "int": ("int", ["Quarterback", "Pick-Six"], lambda e: [yn(e[3])]),
              "fgm": ("fg", ["Kicker", "Yards", "Getroffen"], lambda e: [e[3], yn(e[4])]),
              "dint": ("dint", ["Defense"], lambda e: []),
              "ez_td": ("ez", ["Angespielt", "Touchdown"], lambda e: [yn(e[3])]),
-             "stopnotd": ("drv", ["Gestoppt", "Ausgang"], lambda e: [e[3]] if e[3] == "kein Touchdown" else None),
+             "stopnotd": ("drv", ["Gestoppt", "Viertel"], lambda e: [qtr(e)] if e[3] == "kein Touchdown" else None),
              }
+    plays["robbed"] = ("drv", plays["sneak"][1], lambda e: plays["sneak"][2](e) if e[5] >= 0 else None)
     plays["fgq"], plays["ezq"] = plays["fgm"], plays["ez_td"]
     pview = {"drops": [["Spieler", 2, 3]], "fum": [["Spieler", 2, -1]], "int": [["Quarterback", 2, -1]], "fgm": [["Kicker", 2, -1]],
              "fgq": [["Kicker", 2, -1]], "ez_td": [["Angespielt", 2, -1]], "ezq": [["Angespielt", 2, -1]],
-             "stopnotd": [["Gestoppt", 2, -1]], "sneak": [["Von wem", 4, -1], ["Spieler", 2, -1]]}
+             "stopnotd": [["Gestoppt", 2, -1]], "sneak": [["Team des Schützen", 2, -1], ["Gestoppter Spieler", 3, -1]],
+             "robbed": [["Team des Schützen", 2, -1], ["Gestoppter Spieler", 3, -1]]}
     for id, (kind, cols, more) in plays.items():
         if id not in K or not ev or kind not in ev:
             continue
@@ -545,19 +564,20 @@ def catalog(d, extra=None, ev=None):
         for e in sorted(ev[kind], key=lambda e: e[0]):
             x = more(e)
             if x is not None:
-                b[str(e[1])].append([e[0], N[opp(e[1], e[0] - 1)], nm(e[2])] + x)
+                lead = [N[e[5]] if e[5] >= 0 else "in keiner Startelf"] if id in ("sneak", "robbed") else []
+                b[str(e[1])].append([e[0], N[opp(e[1], e[0] - 1)]] + lead + [nm(e[2])] + x)
         K[id]["cols"], K[id]["b"] = ["Woche", "Gegner"] + cols, b
         if id in pview:
             K[id]["views"] = pview[id]
-        if id == "sneak":
-            K[id]["duel"] = 5
+        if id in ("sneak", "robbed"):
+            K[id]["duel"] = 5  # Spalte "Direktes Duell"
     # Red Zone je Spieler und Sacks je Woche zusammengefasst (sonst über 1000 Zeilen)
     if ev and "rzq" in K and "rz" in ev:
         agg = {}
         for e in ev["rz"]:
             a = agg.setdefault((e[1], e[2]), [0, 0]); a[0] += 1; a[1] += e[3]
         K["rzq"].update(cols=["Spieler", "Touches", "Touchdowns", "Quote"], views=[["Spieler", 0, 2]],
-                        b={str(t): [[nm(i), x, y, r1(pct(y, x))] for (o, i), (x, y) in sorted(agg.items(), key=lambda z: -z[1][0]) if o == t]
+                        b={str(t): [[nm(i), x, y, r1(pct(y, x))] for (o, i), (x, y) in sorted(sorted(agg.items()), key=lambda z: -z[1][0]) if o == t]
                            for t in T})
     if ev and "sack" in K and "sack" in ev:
         agg = {}
@@ -575,9 +595,9 @@ def catalog(d, extra=None, ev=None):
         for e in sorted(ev["drv"], key=lambda e: e[0]):
             if e[3] == "Touchdown weggeschnappt" and e[5] >= 0:
                 t, w = e[5], e[0]
-                b[str(t)].append([w, N[opp(t, w - 1)], N[e[1]], yn(e[1] == opp(t, w - 1)), nm(e[2]), nm(e[4])])
-        K["steal"].update(cols=["Woche", "Gegner", "Geklaut von", "Direktes Duell", "Gestoppt war", "Touchdown von"], b=b,
-                          views=[["Von wem", 2, -1], ["Spieler", 5, -1]], duel=3)
+                b[str(t)].append([w, N[opp(t, w - 1)], N[e[1]], nm(e[2]), shooter(e), yn(e[1] == opp(t, w - 1)), qtr(e)])
+        K["steal"].update(cols=["Woche", "Gegner", "Bestohlenes Team", "Gestoppt", "Touchdown von", "Direktes Duell", "Viertel"], b=b,
+                          views=[["Bestohlenes Team", 2, -1], ["Schütze", 4, -1]], duel=5)
     # Teamnamen in den Belegen als Teamnummer (die App zeigt den Namen samt Logo), Spaltentyp in ct
     for e in K.values():
         rows = [r for rs in e.get("b", {}).values() for r in rs]
@@ -587,6 +607,95 @@ def catalog(d, extra=None, ev=None):
                 for c, x in enumerate(e["ct"]):
                     if x == "t":
                         r[c] = N.index(r[c])
+    return plain(K)
+
+# Klartext je Kennzahl (Wunsch Betreiber 17.12.): Name, Erklärung in einfachen Worten, Satz mit dem Wert ({v}) für die Detailseite.
+# Hier zentral, damit alle Detailseiten gleich klingen. Spaltennamen: "Spieler" statt "Gestoppt" usw.
+TEXT = {
+    "pos_QB": ("Punkte der Quarterbacks", "Alle Punkte, die gestartete Quarterbacks geholt haben.", "{v} Punkte von Quarterbacks in der Startelf"),
+    "pos_RB": ("Punkte der Running Backs", "Alle Punkte, die gestartete Running Backs geholt haben, auch auf der Flex-Position.", "{v} Punkte von Running Backs in der Startelf"),
+    "pos_WR": ("Punkte der Wide Receiver", "Alle Punkte, die gestartete Wide Receiver geholt haben, auch auf der Flex-Position.", "{v} Punkte von Wide Receivern in der Startelf"),
+    "pos_TE": ("Punkte der Tight Ends", "Alle Punkte, die gestartete Tight Ends geholt haben, auch auf der Flex-Position.", "{v} Punkte von Tight Ends in der Startelf"),
+    "pos_K": ("Punkte der Kicker", "Alle Punkte, die gestartete Kicker geholt haben.", "{v} Punkte von Kickern in der Startelf"),
+    "pos_DEF": ("Punkte der Defense", "Alle Punkte, die die gestartete Defense geholt hat.", "{v} Punkte von der Defense in der Startelf"),
+    "pts": ("Punkte gesamt", "Alle Punkte der Startelf, Woche 1 bis 14.", "{v} Punkte in 14 Wochen"),
+    "wins": ("Siege", "Gewonnene Duelle, Woche 1 bis 14.", "{v} Siege"),
+    "games": ("Spiele", "Gespielte Duelle.", "{v} Spiele"),
+    "allplay": ("Siege gegen alle", "Jede Woche gegen alle neun anderen Teams verglichen, als hätte man gegen jedes gespielt. Zeigt die Stärke ohne Spielplan-Glück.", "{v} von 126 möglichen Siegen gegen alle"),
+    "wk_hi": ("Beste Woche", "Die höchste Punktzahl in einer einzigen Woche.", "Beste Woche: {v} Punkte"),
+    "wk_lo": ("Schwächste Woche", "Die niedrigste Punktzahl in einer einzigen Woche.", "Schwächste Woche: {v} Punkte"),
+    "gap_max": ("Höchste Niederlage", "Die deutlichste Niederlage, gemessen am Abstand zum Gegner.", "{v} Punkte hinter dem Gegner, so hoch wie nie"),
+    "streak_w": ("Längste Siegesserie", "Die meisten Siege in Folge.", "{v} Siege in Folge"),
+    "streak_l": ("Längste Niederlagenserie", "Die meisten Niederlagen in Folge.", "{v} Niederlagen in Folge"),
+    "sd": ("Schwankung der Wochenpunkte", "Wie stark die Punkte von Woche zu Woche schwanken. Kleine Zahl = immer ähnlich viele Punkte.", "Schwankung: {v} Punkte"),
+    "gap_avg": ("Ø Abstand in Niederlagen", "Wie knapp das Team im Schnitt verloren hat.", "Im Schnitt mit {v} Punkten Abstand verloren"),
+    "td": ("Touchdowns", "Touchdowns der Startelf durch Lauf, Fang oder Pass. Ohne Defense.", "{v} Touchdowns der Startelf"),
+    "draft_all": ("Punkte der Draft-Picks", "Saisonpunkte aller 15 gedrafteten Spieler, egal ob sie später gestartet, auf der Bank oder entlassen waren.", "{v} Punkte von allen Draft-Picks"),
+    "draft_r12": ("Punkte der ersten zwei Picks", "Saisonpunkte der Picks aus Runde 1 und 2.", "{v} Punkte von den ersten zwei Picks"),
+    "draft_wk_hi": ("Beste Woche der Draft-Picks", "Die beste Woche aller 15 Draft-Picks zusammen.", "Beste Woche der Draft-Picks: {v} Punkte"),
+    "draft_wk_lo": ("Schwächste Woche der Draft-Picks", "Die schwächste Woche aller 15 Draft-Picks zusammen.", "Schwächste Woche der Draft-Picks: {v} Punkte"),
+    "reach": ("Fehlgriffe im Draft", "Picks bis Runde 10, die von mindestens fünf später gedrafteten Spielern derselben Position überholt wurden.", "{v} Picks, die später gedraftete Spieler klar überholt haben"),
+    "waiver": ("Bester Waiver-Pickup", "Der beste nachverpflichtete Spieler: Punkte in der Startelf seit der Verpflichtung.", "Bester Pickup: {v} Punkte in der Startelf"),
+    "redrop": ("Teuerster Drop", "Ein entlassener Spieler hätte danach so viel mehr Punkte gebracht als der schwächste passende Starter.", "{v} Punkte verschenkt durch einen Drop"),
+    "bench": ("Punkte auf der Bank liegen gelassen", "Bestmögliche Aufstellung minus echte Punkte, alle Wochen zusammen.", "{v} Punkte auf der Bank liegen gelassen"),
+    "coin": ("Größter Fehlgriff in der Aufstellung", "Der größte Abstand zwischen einem Bankspieler und dem Starter derselben Position in einer Woche.", "Der Bankspieler hätte {v} Punkte mehr gebracht"),
+    "out": ("Ausfälle im Kader", "Spieler im Kader mit Status Out oder Doubtful, alle Wochen zusammen.", "{v} Ausfälle im Kader"),
+    "ghost": ("Starter trotz Out", "Spieler, die mit Status Out in der Startelf standen.", "{v} Starter trotz Out"),
+    "close_w": ("Knappe Siege", "Siege mit weniger als 10 Punkten Abstand.", "{v} knappe Siege"),
+    "close_l": ("Knappe Niederlagen", "Niederlagen mit weniger als 10 Punkten Abstand.", "{v} knappe Niederlagen"),
+    "flip_w": ("Siege dank eines Ausreißers", "Ein Spieler (eigener oder gegnerischer) lag weit neben seinem Saisonschnitt. Hätte er nur seinen Schnitt gespielt, wäre das Spiel verloren gegangen.", "{v} Siege dank eines Ausreißers"),
+    "flip_l": ("Niederlagen wegen eines Ausreißers", "Ein Spieler lag weit neben seinem Saisonschnitt. Hätte er nur seinen Schnitt gespielt, wäre das Spiel gewonnen worden.", "{v} Niederlagen wegen eines Ausreißers"),
+    "luckwins": ("Glückssiege minus Pechniederlagen", "Glückssieg: gewonnen, obwohl die Punkte unter dem Wochenmittel lagen. Pechniederlage: verloren, obwohl sie darüber lagen.", "Glückssiege minus Pechniederlagen: {v}"),
+    "konto": ("Glückskonto", "Vier Arten von Glück in Siegen gezählt und gleich gewichtet. Plus heißt Glück, Minus heißt Pech.", "Glückskonto: {v}"),
+    "bye": ("Bye-Glück", "Punkte der Stars, die dem Gegner wegen Bye fehlten, minus die der eigenen Stars, die fehlten.", "Bye-Glück: {v} Punkte"),
+    "ease": ("Leichtigkeit des Spielplans", "So viele Siege hätten die anderen neun Teams im Schnitt mit diesem Spielplan geholt. Hohe Zahl = leichter Spielplan.", "Mit diesem Spielplan hätten die anderen im Schnitt {v} Siege geholt"),
+    "chance": ("Playoff-Chance", "In wie viel Prozent aller möglichen Spielpläne das Team unter die besten sechs gekommen wäre.", "Playoff-Chance: {v}"),
+    "top_w": ("Siege gegen ein Top-3-Team", "Siege gegen ein Team, das in dieser Woche zu den drei punktbesten gehörte.", "{v} Siege gegen ein Top-3-Team der Woche"),
+    "top_l": ("Niederlagen gegen ein Top-3-Team", "Niederlagen gegen ein Team, das in dieser Woche zu den drei punktbesten gehörte.", "{v} Niederlagen gegen ein Top-3-Team der Woche"),
+    "target": ("Saisonbestwerte der Gegner kassiert", "Gegnerische Starter, die gegen dieses Team ihr bestes Saisonspiel hatten (mindestens 15 Punkte).", "{v} Gegenspieler hatten hier ihr bestes Saisonspiel"),
+    "drops": ("Drops", "Fallengelassene Bälle der Startelf (gezählt von Pro Football Reference).", "{v} Bälle fallen gelassen"),
+    "fum": ("Fumbles", "Fumbles der Startelf. Bei Gleichstand entscheiden die verlorenen.", "{v} Fumbles"),
+    "int": ("Interceptions der Quarterbacks", "Abgefangene Pässe der gestarteten Quarterbacks.", "{v} Interceptions geworfen"),
+    "fgm": ("Field Goals", "Verwandelte Field Goals. Bei Gleichstand zählen die aus 50 Yards und mehr.", "{v} Field Goals verwandelt"),
+    "fgq": ("Field-Goal-Quote", "Anteil der verwandelten Field Goals.", "{v} der Field Goals verwandelt"),
+    "dint": ("Interceptions der Defense", "Abgefangene Pässe der gestarteten Defense.", "{v} Pässe abgefangen"),
+    "sack": ("Sacks", "Sacks der gestarteten Defense.", "{v} Sacks"),
+    "rzq": ("Touchdown-Quote in der Red Zone", "Anteil der Ballkontakte in den letzten 20 Yards, aus denen ein Touchdown wurde.", "{v} der Red-Zone-Ballkontakte wurden zum Touchdown"),
+    "ez_td": ("Touchdowns aus Würfen in die Endzone", "Touchdowns nach Würfen direkt in die Endzone. Bei Gleichstand zählen weniger Würfe.", "{v} Touchdowns aus Würfen in die Endzone"),
+    "ezq": ("Quote der Würfe in die Endzone", "Anteil der Würfe in die Endzone, die zum Touchdown wurden.", "{v} der Würfe in die Endzone wurden zum Touchdown"),
+    "stopnotd": ("Gestoppt, und kein Touchdown kam", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und danach kam in diesem Angriff gar kein Touchdown mehr.", "{v}-mal kurz vor der Endzone gestoppt, ohne dass danach noch ein Touchdown kam"),
+    "sneak": ("Gestoppt, und ein anderer holte den Touchdown", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach irgendein Spieler außerhalb der eigenen Startelf: Bank, Free Agent oder Starter eines anderen Teams.", "{v}-mal kurz vor der Endzone gestoppt, und ein anderer holte den Touchdown"),
+    "robbed": ("Touchdowns geklaut bekommen", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach ein Starter eines anderen Teams. Das Spiegelbild von Sneaky Pete.", "{v} Touchdowns von Startern anderer Teams geklaut bekommen"),
+    "steal": ("Touchdowns geklaut", "Ein Starter eines anderen Teams wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach ein eigener Starter. Pro Angriff höchstens einmal.", "{v} Touchdowns bei anderen Teams geklaut"),
+    "catchq": ("Catch-Quote", "Wie viele Anspiele die gestarteten Running Backs, Wide Receiver und Tight Ends gefangen haben.", "{v} der Anspiele gefangen"),
+    "over": ("Spiel weit über dem eigenen Schnitt", "Der größte Vorsprung eines Starters vor seinem Saisonschnitt (Schnitt ohne dieses Spiel).", "Ein Starter lag {v} Punkte über seinem Schnitt"),
+    "under": ("Spiel weit unter dem eigenen Schnitt", "Der größte Rückstand eines Starters auf seinen Saisonschnitt (nur Spieler mit mindestens 12 Punkten Schnitt).", "Ein Starter lag {v} Punkte unter seinem Schnitt"),
+    "single_hi": ("Beste Einzelleistung", "Die meisten Punkte eines Starters in einem Spiel.", "Bester Starter: {v} Punkte in einem Spiel"),
+    "single_lo": ("Schwächste Einzelleistung", "Die wenigsten Punkte eines Starters in einem Spiel.", "Schwächster Starter: {v} Punkte in einem Spiel"),
+    "star": ("Bester Spieler für das Team", "Die meisten Startelf-Punkte eines Spielers für dieses Team (ohne Kicker und Defense).", "Bester Spieler: {v} Punkte in der Startelf"),
+    "hurt": ("Gefährlichster Gegenspieler", "Die meisten Punkte eines gegnerischen Starters gegen dieses Team, alle Duelle zusammen.", "Ein Gegenspieler holte {v} Punkte gegen dieses Team"),
+    "fum_p": ("Meiste Fumbles eines Spielers", "Fumbles eines Starters für dieses Team. Bei Gleichstand zählen die verlorenen.", "Ein Spieler hatte {v} Fumbles"),
+    "catchq_p": ("Schwächste Catch-Quote eines Spielers", "Gefangene Bälle geteilt durch Anspiele, nur Spieler mit mindestens 30 Anspielen.", "Schwächste Catch-Quote: {v}"),
+    "stop_p": ("Am häufigsten kurz vor der Endzone gestoppt", "Starter, die in den letzten 5 Yards vor der Endzone gestoppt wurden. Erfasst sind nur die zehn Spieler mit den meisten Stopps in der Liga.", "Ein Spieler wurde {v}-mal kurz vor der Endzone gestoppt"),
+    "buzzer": ("Siege durch den letzten Spielzug", "Duelle, die erst der allerletzte Spielzug mit Punkten gedreht hat.", "{v} Siege durch den letzten Spielzug"),
+}
+# Spaltennamen in den Einzelfällen, klarer als die internen
+COLS = {"Gestoppt": "Gestoppter Spieler", "Touchdown von": "Touchdown-Schütze", "Direktes Duell": "Im direkten Duell", "Angespielt": "Angespielter Spieler",
+        "Touchdown": "Touchdown?", "Getroffen": "Verwandelt?", "Verloren": "Verloren?", "Pick-Six": "Pick-Six?"}
+
+
+def plain(K):
+    """Klartext einsetzen: Name, Erklärung, Satz mit Wert, Spalten- und Umschalter-Namen."""
+    for id, e in K.items():
+        if id in TEXT:
+            e["n"], e["e"], e["s"] = TEXT[id]
+        e["cols"] = [COLS.get(c, c) for c in e.get("cols", [])]
+        if len(e["cols"]) == 4 and e["cols"][2] == "Gestoppter Spieler" and e["cols"][3] == "Viertel":
+            e["cols"][2] = "Spieler"  # nur ein Spieler in der Zeile
+        e["views"] = [[COLS.get(v[0], v[0])] + list(v[1:]) for v in e.get("views", [])]
+        for v in e["views"]:
+            if e["cols"] and e["cols"][v[1]] == "Spieler" and v[0] in ("Gestoppter Spieler",):
+                v[0] = "Spieler"
     return K
 
 

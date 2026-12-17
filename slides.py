@@ -943,7 +943,7 @@ def waiver(S):
 class NFL:
     def __init__(self, S, ids):
         self.S = S
-        sl, pfr, byname = ids
+        sl, pfr, byname = ids[:3]
         y = S.year
         self.gs = {}
         for i, p in S.P.items():

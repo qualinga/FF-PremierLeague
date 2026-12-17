@@ -49,7 +49,7 @@ num = lambda x: float(x) if x not in ("", "NA", None) else 0.0
 
 def id_tables():
     """Sleeper-ID -> GSIS-ID (NFL) und PFR-ID -> GSIS-ID."""
-    sl, pfr, byname = {}, {}, collections.defaultdict(set)
+    sl, pfr, byname, full = {}, {}, collections.defaultdict(set), {}
     for r in rows(fetch("ids")):
         g = r["gsis_id"]
         if g in ("", "NA"):
@@ -65,10 +65,11 @@ def id_tables():
         if r["pfr_id"]:
             pfr.setdefault(r["pfr_id"], g)
         byname[norm(r["display_name"]), r["position"]].add(g)
-    return sl, pfr, byname
+        full[g] = r["display_name"]
+    return sl, pfr, byname, full
 
 
-def season(d, year, sl, pfr, byname):
+def season(d, year, sl, pfr, byname, full):
     P = d["players"]
 
     def gsis(i):
@@ -209,7 +210,7 @@ def season(d, year, sl, pfr, byname):
                 if t in done:
                     done[t]["one"] |= end <= 1
                     continue  # je Team und Drive nur einmal
-                done[t] = {"g": g, "one": end <= 1}
+                done[t] = {"g": g, "one": end <= 1, "q": r["qtr"]}
         sneaked = False
         for t, x in done.items():
             T["drv"][t] += 1
@@ -227,10 +228,12 @@ def season(d, year, sl, pfr, byname):
             else:
                 T["sneak"][t] += 1  # Touchdown eines Spielers, der nicht in der eigenen Startelf stand
                 T["sneakopp"][t] += S.get(scorer[0]) == opp[w].get(t)
+                T["robbed"][t] += S.get(scorer[0]) is not None  # Schütze war Starter eines anderen Teams (Spiegelbild von steal, Award Snitched)
                 sneaked = True
                 how = "Touchdown weggeschnappt"
+            # Schütze: Sleeper-ID, wenn er irgendwann Starter war, sonst leer; Name immer aus nflverse (Feld 7), Viertel des Stopps (Feld 8)
             ev["drv"].append([w, t, back[x["g"]], how, back.get(scorer[0], "") if scorer else "", S.get(scorer[0], -1) if scorer else -1,
-                              f"{gid}-{drive}"])
+                              f"{gid}-{drive}", full.get(scorer[0], "") if scorer else "", int(num(x["q"]))])
         if sneaked and S.get(scorer[0]) is not None:  # Sneaky Pete: Starter holt den TD, den ein Starter eines anderen Teams fast hatte (je Drive einmal)
             pl[scorer[0], S[scorer[0]]]["sneak"] += 1
             T["steal"][S[scorer[0]]] += 1  # dasselbe je Team des Schützen (Award Sneaky Pete)
@@ -248,7 +251,7 @@ def season(d, year, sl, pfr, byname):
 
     ts = {k: [int(round(x)) for x in v] for k, v in T.items()}
     for k in ("td", "rushtd", "fum", "fuml", "att", "cmp", "int", "rbyd", "wryd", "fgm", "fga", "fg50", "fg55", "dint", "sack",
-              "deftd", "drops", "steal", "rz", "rztd", "ez", "eztd", "drv", "drv1", "stopnotd", "stopnotd1", "tdsame", "tdother", "sneak", "sneakopp") + tuple(
+              "deftd", "drops", "steal", "rz", "rztd", "ez", "eztd", "drv", "drv1", "stopnotd", "stopnotd1", "tdsame", "tdother", "sneak", "sneakopp", "robbed") + tuple(
               f"{a}_{p}" for a in ("tgt", "rec", "rz", "ez", "eztd") for p in ("RB", "WR", "TE")):
         ts.setdefault(k, [0] * 10)
     spd = {k: [int(x) for x in v] for k, v in sp.items()}
@@ -303,8 +306,22 @@ def season(d, year, sl, pfr, byname):
     return ts, spd, pk, nb, dict(ev)
 
 
+def one_source(d):
+    """Eine Quelle je Statistik (Wunsch Betreiber 17.12.): Touchdowns zählen nach Sleeper (wie die Spieler-Einzelfälle),
+    Fumbles und verlorene Fumbles nach den Spielzügen (wie die Fumble-Einzelfälle). Gilt für Ranglisten, Folien, Awards und Detailseiten."""
+    tm, ts = d.get("tm"), d.get("ts")
+    if not tm or not ts:
+        return d
+    ts["td"] = [int(round(tm[t]["td"])) for t in range(len(tm))]
+    for k in ("fum", "fuml"):
+        if k in ts:
+            for t in range(len(tm)):
+                tm[t][k] = ts[k][t]
+    return d
+
+
 def main():
-    sl, pfr, byname = id_tables()
+    sl, pfr, byname, full = id_tables()
     files = [ROOT / "data.json"] + sorted(ROOT.glob("data-*.json"))
     want = set(sys.argv[1:])
     for path in files:
@@ -312,7 +329,8 @@ def main():
         year = d.get("season", "2026")
         if want and year not in want:
             continue
-        d["ts"], d["sp"], d["pk"], d["nb"], ev = season(d, year, sl, pfr, byname)
+        d["ts"], d["sp"], d["pk"], d["nb"], ev = season(d, year, sl, pfr, byname, full)
+        one_source(d)
         (ROOT / f"events-{year}.json").write_text(json.dumps(ev, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         text = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         path.write_text(text, encoding="utf-8")

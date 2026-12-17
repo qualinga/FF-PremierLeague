@@ -5,6 +5,7 @@ import json, sys
 from pathlib import Path
 sys.dont_write_bytecode = True  # kein __pycache__-Ordner im Projekt
 import awards, kennzahlen
+from stats import one_source
 
 root = Path(__file__).parent
 read = lambda name: (root / "src" / name).read_text(encoding="utf-8")
@@ -46,7 +47,7 @@ every["updated"], every["weeks"] = now.get("updated", ""), len(now["weeks"])
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
 for year, (page, src) in pages.items():
-    d = json.loads(read(src))  # Awards nach festen Regeln (awards.py), Favoriten aus favs.json
+    d = one_source(json.loads(read(src)))  # Awards nach festen Regeln (awards.py), Favoriten aus favs.json
     d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
     ev = root / "src" / f"events-{year}.json"  # Einzelfälle aus stats.py
     d["kz"] = kennzahlen.catalog(d, awards.load_extra().get(year), json.loads(ev.read_text(encoding="utf-8")) if ev.exists() else None)

@@ -13,6 +13,17 @@ Grundregeln
 import itertools, json, statistics
 from pathlib import Path
 
+import builtins, math
+
+
+def sum(it, start=0):
+    """Wie sum(), aber Kommazahlen exakt gerundet (math.fsum).
+    So kommt auf jeder Python-Version dieselbe Zahl heraus (ab 3.12 rechnet sum() anders)."""
+    it = list(it)
+    if isinstance(start, (int, float)) and all(isinstance(x, (int, float)) for x in it) and any(isinstance(x, float) for x in it + [start]):
+        return math.fsum(it + [start])
+    return builtins.sum(it, start)
+
 ROOT = Path(__file__).parent
 WEEKS = 14
 POS = ("QB", "RB", "WR", "TE", "K", "DEF")
@@ -337,9 +348,12 @@ def compute(d, extra=None):
         pair("Der Vollstrecker", "Knapp vorbei", C_DET, {t: ts["stopnotd"][t] for t in T},
              lambda v: f"Nur {v} Drives nach Stopp ohne Touchdown", lambda v: f"{v} Drives nach Stopp ohne Touchdown",
              low_is_good=True)
-    if ts.get("sneak"):
+    if ts.get("sneak"):  # breit: TD nach Stopp von irgendeinem Spieler außerhalb der eigenen Startelf
         tb, v = winners({t: ts["sneak"][t] for t in T}, "max")
-        add("Das Sneak-Opfer", C_DET, True, tb, f"{v} Mal den Touchdown weggeschnappt bekommen")
+        add("Der Türöffner", C_DET, True, tb, f"{v} Mal kurz vor der Endzone gestoppt, den Touchdown machte ein anderer")
+    if ts.get("robbed") and any(ts["robbed"]):  # Snitched: Spiegelbild von Sneaky Pete, Schütze war Starter eines anderen Teams
+        tb, v = winners({t: ts["robbed"][t] for t in T}, "max")
+        add("Das Sneak-Opfer", C_DET, True, tb, f"{v} Touchdown{'' if v == 1 else 's'} von Startern anderer Teams geklaut bekommen")
     lp = d.get("lp")
     if lp:
         final = max(x[0] for x in lp)
@@ -502,7 +516,7 @@ def compute(d, extra=None):
     drop = {}
     for t in T:
         for w in range(WEEKS - 1):
-            for i in roster[t, w] - roster[t, w + 1]:
+            for i in sorted(roster[t, w] - roster[t, w + 1]):  # feste Reihenfolge, sonst ändert jedes Bauen die Seiten
                 came = roster[t, w + 1] - roster[t, w]
                 if any(i in roster[o, w + 1] and came & (roster[o, w] - roster[o, w + 1]) for o in T if o != t):
                     continue  # Tausch, kein Drop
