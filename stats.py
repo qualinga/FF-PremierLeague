@@ -126,6 +126,8 @@ def season(d, year, sl, pfr, byname, full):
                 if num(r[kind]):
                     ev["dint" if kind == "interception" else "sack"].append([w, dt, dback[w][r["defteam"]]])
             T["deftd"][dt] += (num(r["interception"]) or num(r["fumble_lost"])) and r["td_team"] == r["defteam"]
+            if (num(r["interception"]) or num(r["fumble_lost"])) and r["td_team"] == r["defteam"]:
+                ev["deftd"].append([w, dt, dback[w][r["defteam"]], "Interception" if num(r["interception"]) else "Fumble"])
         # Kicker
         k = S.get(r["kicker_player_id"])
         if k is not None and num(r["field_goal_attempt"]):
@@ -140,6 +142,7 @@ def season(d, year, sl, pfr, byname, full):
                 c["sacked"] += 1
             elif num(r["pass_attempt"]):
                 T["att"][q] += 1; T["cmp"][q] += num(r["complete_pass"]) > 0
+                c["att"] += 1; c["cmp"] += num(r["complete_pass"]) > 0
                 if num(r["interception"]):
                     T["int"][q] += 1; c["int"] += 1; c["pick6"] += r["td_team"] == r["defteam"]
                     ev["int"].append([w, q, back[r["passer_player_id"]], int(r["td_team"] == r["defteam"])])
@@ -166,14 +169,14 @@ def season(d, year, sl, pfr, byname, full):
         if kind == "run":
             c["runs"] += 1; c["nogain"] += num(r["yards_gained"]) <= 0
             if p == "RB":
-                T["rbyd"][t] += num(r["rushing_yards"])
+                T["rbyd"][t] += num(r["rushing_yards"]); c["rushyd"] += num(r["rushing_yards"])
             if num(r["rush_touchdown"]):
-                T["td"][t] += 1; T["rushtd"][t] += 1
+                T["td"][t] += 1; T["rushtd"][t] += 1; c["rushtd"] += 1
         else:
             T["tgt_" + p][t] += 1; T["rec_" + p][t] += catch
             c["tgt"] += 1; c["rec"] += catch
             if p == "WR":
-                T["wryd"][t] += num(r["receiving_yards"])
+                T["wryd"][t] += num(r["receiving_yards"]); c["recyd"] += num(r["receiving_yards"])
             if num(r["pass_touchdown"]):
                 T["td"][t] += 1; c["td"] += 1
             if r["air_yards"] not in ("", "NA") and num(r["air_yards"]) >= y:
@@ -185,7 +188,7 @@ def season(d, year, sl, pfr, byname, full):
         end = y - num(r["yards_gained"])
         if not td(r) and (kind == "run" or catch) and not num(r["fumble_lost"]) and 0 < end <= 5:
             sp["all"][t] += 1; sp["one"][t] += end <= 1; sp[f"{kind}_{p}"][t] += 1
-            ev["stop"].append([w, t, back[g], int(end)])
+            ev["stop"].append([w, t, back[g], int(end), kind])
             c["stop"] += 1
 
     # Drives mit Stopp in den letzten 5 Yards: Wer machte danach den Touchdown?
@@ -249,6 +252,10 @@ def season(d, year, sl, pfr, byname, full):
             pl[g, t]["drops"] += int(num(r["receiving_drop"]))
             ev["drop"].append([int(r["week"]), t, back[g], int(num(r["receiving_drop"]))])
 
+    # Werte je Spieler und Team (nur Startelf): Belege der Ranglisten, Summe je Team = Teamwert oben
+    # Felder: Team, Sleeper-ID, Anspiele, Catches, Receiving Yards (nur WR), Rushing Yards (nur RB), Rushing-TDs, Completions, Pass-Versuche
+    ev["ply"] = sorted([t, back[g], c["tgt"], c["rec"], int(round(c["recyd"])), int(round(c["rushyd"])), c["rushtd"], c["cmp"], c["att"]]
+                       for (g, t), c in pl.items() if g in back and (c["tgt"] or c["rushtd"] or c["rushyd"] or c["att"]))
     ts = {k: [int(round(x)) for x in v] for k, v in T.items()}
     for k in ("td", "rushtd", "fum", "fuml", "att", "cmp", "int", "rbyd", "wryd", "fgm", "fga", "fg50", "fg55", "dint", "sack",
               "deftd", "drops", "steal", "rz", "rztd", "ez", "eztd", "drv", "drv1", "stopnotd", "stopnotd1", "tdsame", "tdother", "sneak", "sneakopp", "robbed") + tuple(

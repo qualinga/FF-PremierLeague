@@ -288,6 +288,8 @@ def catalog(d, extra=None, ev=None):
     kz("close_l", "Knappe Niederlagen", G_LUCK, "Niederlagen mit weniger als 10 Punkten Abstand.", "min", cl, (None, "Der Herzschmerz"),
        key={t: (cl[t], -cw[t]) for t in T}, pair="close_w", rel=["konto", "folie:knapp"], cols=ccols, b=only(cb, "Niederlage"),
        views=[["Gegen wen", 1, -1]])
+    kz("close_d", "Knappe Siege minus knappe Niederlagen", G_LUCK, "Alle Spiele mit weniger als 10 Punkten Abstand: Siege zählen plus, Niederlagen minus.",
+       "max", {t: cw[t] - cl[t] for t in T}, rel=["close_w", "close_l"], cols=ccols, b=cb)
 
     flip = {t: [[], []] for t in T}
     for t in T:
@@ -606,6 +608,123 @@ def catalog(d, extra=None, ev=None):
                 b[str(t)].append([w, N[opp(t, w - 1)], N[e[1]], nm(e[2]), shooter(e), yn(e[1] == opp(t, w - 1)), qtr(e)])
         K["steal"].update(cols=["Woche", "Gegner", "Bestohlenes Team", "Gestoppt", "Touchdown von", "Direktes Duell", "Viertel"], b=b,
                           views=[["Bestohlenes Team", 2, -1], ["Schütze", 4, -1]], duel=5)
+    # Ranglisten, die bisher nur Teamwerte hatten (Wunsch Betreiber 18.12.): Liga-Rangliste, dann je Team die Spieler,
+    # bei seltenen Ereignissen jeder Fall in einer Zeile. Gleiche Quelle wie die Teamwerte (stats.py), die Summen stimmen überein.
+    def per_player(id, n_, e, best, rows, cols, val, sort=1, agg="sum"):
+        """rows: (Team, Spieler, [Werte]) je Spieler; val(Summen) = Teamwert."""
+        tot = {t: [0] * len(cols[1:]) for t in T}
+        b = {t: [] for t in T}
+        for t, i, x in rows:
+            tot[t] = [a + y for a, y in zip(tot[t], x)]
+            b[t].append([nm(i)] + x)
+        for t in T:
+            b[t].sort(key=lambda r: (-r[sort], r[0]))
+        kz(id, n_, G_PLAY, e, best, {t: val(tot[t]) for t in T}, agg=agg, cols=cols, b=b)
+    q = lambda a, b: r1(pct(a, b)) if b else 0
+    if ev and "ply" in ev:
+        pos = S.pos
+        ply = ev["ply"]
+        per_player("rushtd", "Rushing-Touchdowns", "Lauf-Touchdowns der Startelf, alle Positionen.", "max",
+                   [(r[0], r[1], [r[6]]) for r in ply if r[6]], ["Spieler", "Touchdowns"], lambda x: x[0])
+        per_player("rbyd", "Rushing Yards der Running Backs", "Laufyards der gestarteten Running Backs.", "max",
+                   [(r[0], r[1], [r[5]]) for r in ply if pos(r[1]) == "RB" and r[5]], ["Spieler", "Yards"], lambda x: x[0])
+        per_player("wryd", "Receiving Yards der Wide Receiver", "Fangyards der gestarteten Wide Receiver.", "max",
+                   [(r[0], r[1], [r[4], r[3]]) for r in ply if pos(r[1]) == "WR" and (r[4] or r[3])], ["Spieler", "Yards", "Catches"], lambda x: x[0])
+        qb = [(r[0], r[1], [r[7], r[8]]) for r in ply if pos(r[1]) == "QB" and r[8]]
+        per_player("cmp", "QB-Completions", "Angekommene Pässe der gestarteten Quarterbacks.", "max", qb,
+                   ["Spieler", "Completions", "Versuche"], lambda x: x[0])
+        per_player("cmpq", "Completion-Quote der Quarterbacks", "Angekommene Pässe geteilt durch Passversuche der gestarteten Quarterbacks.", "max", qb,
+                   ["Spieler", "Completions", "Versuche"], lambda x: q(*x), agg="none")
+        for p_, word in (("RB", "Running Backs"), ("WR", "Wide Receiver"), ("TE", "Tight Ends")):
+            rows = [(r[0], r[1], [r[2], r[3]]) for r in ply if pos(r[1]) == p_ and r[2]]
+            per_player("tgt_" + p_, p_ + "-Targets", f"Anspiele der gestarteten {word}.", "max", rows, ["Spieler", "Targets", "Catches"], lambda x: x[0])
+            per_player("cq_" + p_, f"Catch-Quote {word}", f"Catches geteilt durch Anspiele der gestarteten {word}.", "max", rows,
+                       ["Spieler", "Targets", "Catches"], lambda x: q(x[1], x[0]), agg="none")
+        # Drops je Spieler im Verhältnis zu seinen Anspielen
+        tg = {}
+        for r in ply:
+            if pos(r[1]) in ("RB", "WR", "TE"):
+                tg[r[0], r[1]] = r[2]
+        dr = {}
+        for e in ev.get("drop", []):
+            dr[e[1], e[2]] = dr.get((e[1], e[2]), 0) + e[3]
+        per_player("dropq", "Drop-Quote", "Drops geteilt durch Anspiele der gestarteten Running Backs, Wide Receiver und Tight Ends.", "min",
+                   [(t, i, [dr.get((t, i), 0), g]) for (t, i), g in sorted(tg.items())], ["Spieler", "Drops", "Targets"], lambda x: q(*x), agg="none")
+    if ev and "fum" in ev:
+        fm = {}
+        for e in ev["fum"]:
+            a = fm.setdefault((e[1], e[2]), [0, 0]); a[0] += 1; a[1] += e[3]
+        rows = [(t, i, x) for (t, i), x in sorted(fm.items())]
+        per_player("fumq", "Verlorene Fumbles (Quote)", "Anteil der Fumbles der Startelf, die der Gegner aufgenommen hat.", "min", rows,
+                   ["Spieler", "Fumbles", "Verloren"], lambda x: q(x[1], x[0]), agg="none")
+        b = {t: [] for t in T}
+        for e in sorted(ev["fum"], key=lambda e: e[0]):
+            if e[3]:
+                b[e[1]].append([e[0], N[opp(e[1], e[0] - 1)], nm(e[2])])
+        kz("fuml", "Verlorene Fumbles", G_PLAY, "Fumbles der Startelf, bei denen der Gegner den Ball bekam.", "min",
+           {t: len(b[t]) for t in T}, cols=["Woche", "Gegner", "Spieler"], b=b, rel=["fum", "fumq"])
+    for kind, ids in (("rz", (("rz", None, "Red-Zone-Touches", "Ballkontakte der Startelf in den letzten 20 Yards (Läufe und Catches)."),
+                              ("rz_RB", "RB", "Red-Zone-Touches Running Backs", "Ballkontakte gestarteter Running Backs in den letzten 20 Yards."),
+                              ("rz_WR", "WR", "Red-Zone-Touches Wide Receiver", "Ballkontakte gestarteter Wide Receiver in den letzten 20 Yards."),
+                              ("rz_TE", "TE", "Red-Zone-Touches Tight Ends", "Ballkontakte gestarteter Tight Ends in den letzten 20 Yards."))),
+                      ("ez", (("ez", None, "Würfe in die Endzone", "Pässe der Liga direkt in die Endzone auf Spieler der Startelf."),
+                              ("ez_WR", "WR", "Endzonen-Würfe auf Wide Receiver", "Würfe in die Endzone auf gestartete Wide Receiver."),
+                              ("ez_TE", "TE", "Endzonen-Würfe auf Tight Ends", "Würfe in die Endzone auf gestartete Tight Ends."),
+                              ("ez_RB", "RB", "Endzonen-Würfe auf Running Backs", "Würfe in die Endzone auf gestartete Running Backs.")))):
+        if not ev or kind not in ev:
+            continue
+        for id, p_, n_, e in ids:
+            agg_ = {}
+            for x in ev[kind]:
+                if p_ is None or S.pos(x[2]) == p_:
+                    a = agg_.setdefault((x[1], x[2]), [0, 0]); a[0] += 1; a[1] += x[3]
+            per_player(id, n_, e, "max", [(t, i, x) for (t, i), x in sorted(agg_.items())],
+                       ["Spieler", "Touches" if kind == "rz" else "Würfe", "Touchdowns"], lambda x: x[0])
+    if ev and "stop" in ev and all(len(x) > 4 for x in ev["stop"]):
+        for id, f_, n_, e in (("st_all", lambda x: True, "Stopps in den letzten 5 Yards", "Läufe und Catches der Startelf, die 1 bis 5 Yards vor der Endzone endeten."),
+                              ("st_rb", lambda x: x[4] == "run" and S.pos(x[2]) == "RB", "Läufe der Running Backs gestoppt", "Läufe gestarteter Running Backs, die 1 bis 5 Yards vor der Endzone endeten."),
+                              ("st_wr", lambda x: x[4] == "pass" and S.pos(x[2]) == "WR", "Catches der Wide Receiver gestoppt", "Catches gestarteter Wide Receiver, die 1 bis 5 Yards vor der Endzone endeten."),
+                              ("st_te", lambda x: x[4] == "pass" and S.pos(x[2]) == "TE", "Catches der Tight Ends gestoppt", "Catches gestarteter Tight Ends, die 1 bis 5 Yards vor der Endzone endeten."),
+                              ("st_rbc", lambda x: x[4] == "pass" and S.pos(x[2]) == "RB", "Catches der Running Backs gestoppt", "Catches gestarteter Running Backs, die 1 bis 5 Yards vor der Endzone endeten."),
+                              ("st_qb", lambda x: x[4] == "run" and S.pos(x[2]) == "QB", "Läufe der Quarterbacks gestoppt", "Läufe gestarteter Quarterbacks, die 1 bis 5 Yards vor der Endzone endeten."),
+                              ("st1", lambda x: x[3] <= 1, "Stopps an der 1-Yard-Linie", "Läufe und Catches der Startelf, die genau 1 Yard vor der Endzone endeten.")):
+            agg_ = {}
+            for x in ev["stop"]:
+                if f_(x):
+                    a = agg_.setdefault((x[1], x[2]), [0, 0]); a[0] += 1; a[1] += x[3] <= 1
+            cols = ["Spieler", "Stopps"] + ([] if id == "st1" else ["davon an der 1"])
+            per_player(id, n_, e, "min", [(t, i, x if id != "st1" else x[:1]) for (t, i), x in sorted(agg_.items())], cols, lambda x: x[0])
+    if ev and "drv" in ev:
+        b = {t: [] for t in T}
+        for e in sorted(ev["drv"], key=lambda e: e[0]):
+            b[e[1]].append([e[0], N[opp(e[1], e[0] - 1)], nm(e[2]), {"kein Touchdown": "kein TD", "Touchdown selbst": "TD selbst",
+                            "Touchdown eines Teamkollegen": "TD Teamkollege", "Touchdown weggeschnappt": "TD von anderem"}.get(e[3], e[3])])
+        n_drv = {t: len(b[t]) for t in T}
+        kz("drv", "Drives mit Stopp in den letzten 5 Yards", G_PLAY, "Angriffe, in denen ein Starter 1 bis 5 Yards vor der Endzone gestoppt wurde. Je Team und Angriff einmal.",
+           "max", n_drv, cols=["Woche", "Gegner", "Gestoppt", "Ausgang"], b=b, rel=["stopnotd", "sneak"])
+        cnt = lambda word: {t: sum(r[3] == word for r in b[t]) for t in T}
+        for id, word, n_, e in (("drvq", "kein TD", "Drives nach Stopp ohne Touchdown (Quote)", "Anteil der Drives mit Stopp, in denen danach kein Touchdown mehr kam."),
+                                ("sneakq", "TD von anderem", "Drives, in denen der Touchdown weggeschnappt wurde (Quote)", "Anteil der Drives mit Stopp, in denen ein Spieler außerhalb der eigenen Startelf den Touchdown machte.")):
+            c_ = cnt(word)
+            kz(id, n_, G_PLAY, e, "min", {t: q(c_[t], n_drv[t]) for t in T}, agg="none",
+               cols=["Woche", "Gegner", "Gestoppt", "Ausgang"], b=b, rel=["drv"])
+    if ev and "fg" in ev:
+        for id, yd in (("fg50", 50), ("fg55", 55)):
+            b = {t: [] for t in T}
+            for e in sorted(ev["fg"], key=lambda e: e[0]):
+                if e[4] and e[3] >= yd:
+                    b[e[1]].append([e[0], N[opp(e[1], e[0] - 1)], nm(e[2]), e[3]])
+            kz(id, f"Field Goals aus {yd}+ Yards", G_PLAY, f"Verwandelte Field Goals aus {yd} Yards und mehr.", "max",
+               {t: len(b[t]) for t in T}, cols=["Woche", "Gegner", "Kicker", "Yards"], b=b, rel=["fgm", "fgq"])
+    if ev and "deftd" in ev:
+        b = {t: [] for t in T}
+        for e in sorted(ev["deftd"], key=lambda e: e[0]):
+            b[e[1]].append([e[0], N[opp(e[1], e[0] - 1)], nm(e[2]), e[3]])
+        kz("deftd", "Defense-Touchdowns", G_PLAY, "Touchdowns der gestarteten Defense nach Interception oder Fumble.", "max",
+           {t: len(b[t]) for t in T}, cols=["Woche", "Gegner", "Defense", "Nach"], b=b, rel=["dint", "pos_DEF"])
+    kz("pa", "Gegnerpunkte", G_FORM, "Punkte, die die Gegner in Woche 1 bis 14 gegen das Team geholt haben.", "min",
+       {t: round(sum(S.op(t, w)["pts"] for w in range(WEEKS)), 2) for t in T}, cols=["Woche", "Gegner", "Ergebnis"],
+       b={t: [[wk(w), N[opp(t, w)], res(t, w)] for w in range(WEEKS)] for t in T}, rel=["pts"])
     # Teamnamen in den Belegen als Teamnummer (die App zeigt den Namen samt Logo), Spaltentyp in ct
     for e in K.values():
         rows = [r for rs in e.get("b", {}).values() for r in rs]
