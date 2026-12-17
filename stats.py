@@ -9,7 +9,9 @@ Schreibt in jede src/data*.json:
   ts  Teamwerte (Touchdowns, Yards, Fumbles, Targets, Red Zone, Endzone, Kicker, Defense, Drops, Drives)
   sp  Stopps in den letzten 5 Yards
   pk  Spieler-Ranglisten fum, stop, catch, drops, sneak (pts kommt aus update.py)
-  nb  Karten für Notable Stats (Chancentod, Sack-Magnet ...)"""
+  nb  Karten für Notable Stats (Chancentod, Sack-Magnet ...)
+Schreibt außerdem src/events-JAHR.json: die Einzelfälle hinter den Teamwerten (Belege für kennzahlen.py),
+  je Art eine Liste [Woche, Team, Sleeper-ID, Zusatz ...]. Nicht in den App-Seiten, damit die klein bleiben."""
 import collections, csv, gzip, json, re, sys, tempfile, urllib.request
 from pathlib import Path
 
@@ -76,14 +78,15 @@ def season(d, year, sl, pfr, byname):
         return next(iter(c)) if len(c) == 1 else None
 
     # Startelf je Woche: NFL-ID -> Team der App, Sleeper-ID zurück, Position
-    start, back, defs, missing = {}, {}, {}, set()
+    start, back, defs, dback, missing = {}, {}, {}, {}, set()
     for w, games in enumerate(d["weeks"][:LAST_WEEK], 1):
-        start[w], defs[w] = {}, {}
+        start[w], defs[w], dback[w] = {}, {}, {}
         for game in games:
             for side in game:
                 for i in side["s"]:
                     if P[i]["p"] == "DEF":
                         defs[w][DEF_ABBR.get(i, i)] = side["t"]
+                        dback[w][DEF_ABBR.get(i, i)] = i
                         continue
                     g = gsis(i)
                     if g:
@@ -97,6 +100,7 @@ def season(d, year, sl, pfr, byname):
     T = collections.defaultdict(lambda: [0] * 10)
     sp = collections.defaultdict(lambda: [0] * 10)
     pl = collections.defaultdict(collections.Counter)  # (NFL-ID, Team) -> Werte
+    ev = collections.defaultdict(list)  # Einzelfälle: Art -> [Woche, Team, Sleeper-ID, Zusatz ...]
     plays = [r for r in rows(fetch("pbp", year)) if r["season_type"] == "REG" and int(r["week"]) <= LAST_WEEK]
 
     def info(r):
@@ -117,12 +121,16 @@ def season(d, year, sl, pfr, byname):
         if dt is not None:
             T["dint"][dt] += num(r["interception"]) > 0
             T["sack"][dt] += num(r["sack"]) > 0
+            for kind in ("interception", "sack"):
+                if num(r[kind]):
+                    ev["dint" if kind == "interception" else "sack"].append([w, dt, dback[w][r["defteam"]]])
             T["deftd"][dt] += (num(r["interception"]) or num(r["fumble_lost"])) and r["td_team"] == r["defteam"]
         # Kicker
         k = S.get(r["kicker_player_id"])
         if k is not None and num(r["field_goal_attempt"]):
             made, dist = r["field_goal_result"] == "made", num(r["kick_distance"])
             T["fga"][k] += 1; T["fgm"][k] += made; T["fg50"][k] += made and dist >= 50; T["fg55"][k] += made and dist >= 55
+            ev["fg"].append([w, k, back[r["kicker_player_id"]], int(dist), int(made)])
         # Quarterback
         q = S.get(r["passer_player_id"])
         if q is not None and pos(r["passer_player_id"]) == "QB" and r["play_type"] in ("pass", "qb_spike"):
@@ -133,6 +141,7 @@ def season(d, year, sl, pfr, byname):
                 T["att"][q] += 1; T["cmp"][q] += num(r["complete_pass"]) > 0
                 if num(r["interception"]):
                     T["int"][q] += 1; c["int"] += 1; c["pick6"] += r["td_team"] == r["defteam"]
+                    ev["int"].append([w, q, back[r["passer_player_id"]], int(r["td_team"] == r["defteam"])])
             if num(r["pass_touchdown"]):
                 T["td"][q] += 1
         # Fumbles
@@ -143,6 +152,7 @@ def season(d, year, sl, pfr, byname):
                 lost = bool(num(r["fumble_lost"])) and r["fumble_recovery_1_team"] != r[f"fumbled_{n}_team"]
                 T["fum"][t] += 1; T["fuml"][t] += lost
                 pl[g, t]["fum"] += 1; pl[g, t]["lost"] += lost
+                ev["fum"].append([w, t, back[g], int(lost)])
         i = info(r)
         if not i:
             continue
@@ -167,11 +177,14 @@ def season(d, year, sl, pfr, byname):
                 T["td"][t] += 1; c["td"] += 1
             if r["air_yards"] not in ("", "NA") and num(r["air_yards"]) >= y:
                 T["ez"][t] += 1; T["ez_" + p][t] += 1; T["eztd"][t] += td(r); T["eztd_" + p][t] += td(r)
+                ev["ez"].append([w, t, back[g], int(td(r))])
         if y <= 20 and (kind == "run" or catch):
             T["rz"][t] += 1; T["rz_" + p][t] += 1; T["rztd"][t] += td(r)
+            ev["rz"].append([w, t, back[g], int(td(r))])
         end = y - num(r["yards_gained"])
         if not td(r) and (kind == "run" or catch) and not num(r["fumble_lost"]) and 0 < end <= 5:
             sp["all"][t] += 1; sp["one"][t] += end <= 1; sp[f"{kind}_{p}"][t] += 1
+            ev["stop"].append([w, t, back[g], int(end)])
             c["stop"] += 1
 
     # Drives mit Stopp in den letzten 5 Yards: Wer machte danach den Touchdown?
@@ -204,14 +217,19 @@ def season(d, year, sl, pfr, byname):
             if not scorer:
                 T["stopnotd"][t] += 1
                 T["stopnotd1"][t] += x["one"]
+                how = "kein Touchdown"
             elif scorer[0] == x["g"]:
                 T["tdsame"][t] += 1
+                how = "Touchdown selbst"
             elif S.get(scorer[0]) == t:
                 T["tdother"][t] += 1
+                how = "Touchdown eines Teamkollegen"
             else:
                 T["sneak"][t] += 1  # Touchdown eines Spielers, der nicht in der eigenen Startelf stand
                 T["sneakopp"][t] += S.get(scorer[0]) == opp[w].get(t)
                 sneaked = True
+                how = "Touchdown weggeschnappt"
+            ev["drv"].append([w, t, back[x["g"]], how, back.get(scorer[0], "") if scorer else "", S.get(scorer[0], -1) if scorer else -1])
         if sneaked and S.get(scorer[0]) is not None:  # Sneaky Pete: Starter holt den TD, den ein Starter eines anderen Teams fast hatte (je Drive einmal)
             pl[scorer[0], S[scorer[0]]]["sneak"] += 1
 
@@ -224,6 +242,7 @@ def season(d, year, sl, pfr, byname):
         if t is not None and num(r["receiving_drop"]):
             T["drops"][t] += int(num(r["receiving_drop"]))
             pl[g, t]["drops"] += int(num(r["receiving_drop"]))
+            ev["drop"].append([int(r["week"]), t, back[g], int(num(r["receiving_drop"]))])
 
     ts = {k: [int(round(x)) for x in v] for k, v in T.items()}
     for k in ("td", "rushtd", "fum", "fuml", "att", "cmp", "int", "rbyd", "wryd", "fgm", "fga", "fg50", "fg55", "dint", "sack",
@@ -279,7 +298,7 @@ def season(d, year, sl, pfr, byname):
         nb.append(["Falsche Richtung", t, f"{name(g)}: {v} Pick-Six{'es' if v > 1 else ''}",
                    f"{'Zwei' if v == 2 else v} Interceptions, die direkt zum Gegner-Touchdown wurden." if v > 1
                    else "Eine Interception, die direkt zum Gegner-Touchdown wurde."])
-    return ts, spd, pk, nb
+    return ts, spd, pk, nb, dict(ev)
 
 
 def main():
@@ -291,7 +310,8 @@ def main():
         year = d.get("season", "2026")
         if want and year not in want:
             continue
-        d["ts"], d["sp"], d["pk"], d["nb"] = season(d, year, sl, pfr, byname)
+        d["ts"], d["sp"], d["pk"], d["nb"], ev = season(d, year, sl, pfr, byname)
+        (ROOT / f"events-{year}.json").write_text(json.dumps(ev, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         text = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         path.write_text(text, encoding="utf-8")
         print(f"{year}: {path.name} aktualisiert.")

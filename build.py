@@ -34,13 +34,13 @@ def season(d):
 every = {"names": now["names"], "years": {y: season(json.loads(read(src))) for y, (_, src) in pages.items()},
          "pages": {y: page for y, (page, _) in pages.items()}}
 
-# Teamnamen: überall der heutige Name (Teamnummer = dasselbe Team in allen Jahren).
-# Der Name der jeweiligen Saison bleibt als "then" erhalten (Teamseite, Hall of Fame hat eigene Namen).
-rename = {}
+# Teamnamen: heutiger Name, dahinter in Klammern der Name, der in dieser Saison galt (Teamnummer = dasselbe Team).
+# Auch ältere Namen eines Teams in Folien- und Award-Texten bekommen diese Form. "then" = Namen der Saison.
+oldnames = {}
 for _, src in pages.values():
     for t, old in enumerate(json.loads(read(src))["names"]):
         if old != now["names"][t]:
-            rename[old] = now["names"][t]
+            oldnames[old] = t
 every["updated"], every["weeks"] = now.get("updated", ""), len(now["weeks"])
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
@@ -49,8 +49,11 @@ for year, (page, src) in pages.items():
     d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
     then = d["names"]
     text = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
-    for old, new in sorted(rename.items(), key=lambda x: -len(x[0])):
-        text = text.replace(old, new)
+    label = [n if n == now["names"][t] else f"{now['names'][t]} ({n})" for t, n in enumerate(then)]
+    for old, t in sorted(oldnames.items(), key=lambda x: -len(x[0])):
+        text = text.replace(old, "\0%d\0" % t)  # erst Platzhalter, damit kein Name doppelt ersetzt wird
+    for t in range(len(label)):
+        text = text.replace("\0%d\0" % t, label[t])
     d = json.loads(text)
     d["then"] = then
     html = template.replace("/*DATA*/null", json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
