@@ -133,17 +133,23 @@ def compute(d, extra=None):
 
     # ---------- Positionen ----------
     posp = {t: dict.fromkeys(POS, 0) for t in T}
+    posn = {t: dict.fromkeys(POS, 0) for t in T}
     for t in T:
         for w, i in S.starters(t):
             if S.pos(i) in POS:
                 posp[t][S.pos(i)] += S.pts(i, w)
+                posn[t][S.pos(i)] += 1
+    # Schnitt pro Start dazu, weil Teams über Flex unterschiedlich viele Spieler je Position aufstellen
+    per = lambda t, p: f" (Ø {f(posp[t][p] / posn[t][p])} pro Start, {posn[t][p]} Starts)" if posn[t][p] else ""
     names = {"QB": ("Der Spielmacher", "Der Rohrkrepierer"), "RB": ("Der Kilometerfresser", "Die Sackgasse"),
              "WR": ("Die Fangmaschine", "Die Luftnummer"), "TE": ("Der Turm", "Das Phantom"),
              "K": ("Der Punktefuß", "Der Wackelfuß"), "DEF": ("Die Betonmauer", "Das Scheunentor")}
     for p, (g, b) in names.items():
         vals = {t: round(posp[t][p]) for t in T}
-        pair(g, b, C_POS, vals, lambda v, p=p: f"Beste {POSNAME[p]}, {f(v, 0)} Punkte",
-             lambda v, p=p: f"Schwächste {POSNAME[p]}, {f(v, 0)} Punkte")
+        tg, vg = winners(vals, "max")
+        tb, vb = winners(vals, "min")
+        add(g, C_POS, False, tg, lambda t, p=p, v=vg: f"Beste {POSNAME[p]}, {f(v, 0)} Punkte{per(t, p)}")
+        add(b, C_POS, True, tb, lambda t, p=p, v=vb: f"Schwächste {POSNAME[p]}, {f(v, 0)} Punkte{per(t, p)}")
 
     # ---------- Draft ----------
     draft = d.get("draft") or []

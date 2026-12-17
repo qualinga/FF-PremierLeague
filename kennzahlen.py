@@ -78,6 +78,7 @@ def catalog(d, extra=None, ev=None):
     starts = [(t, w, i) for t in T for w, i in S.starters(t)]
 
     # ---------- Punkte und Form ----------
+    ONE = {"QB": "Quarterback", "RB": "Running Back", "WR": "Wide Receiver", "TE": "Tight End", "K": "Kicker", "DEF": "Defense"}
     for p in POS:
         own = {t: {} for t in T}
         for t, w, i in starts:
@@ -87,9 +88,16 @@ def catalog(d, extra=None, ev=None):
                      "WR": ("Die Fangmaschine", "Die Luftnummer"), "TE": ("Der Turm", "Das Phantom"),
                      "K": ("Der Punktefuß", "Der Wackelfuß"), "DEF": ("Die Betonmauer", "Das Scheunentor")}[p]
         kz("pos_" + p, "Punkte " + POSNAME[p], G_FORM, f"Fantasy-Punkte aller gestarteten {POSNAME[p]} (Flex zählt mit).",
-           "max", {t: round(sum(x[1] for x in own[t].values())) for t in T}, (good, bad), rel=["pts", "folie:teampos"],
-           cols=["Spieler", "Starts", "Punkte"],
-           b={t: [[nm(i), s, r1(x)] for i, (s, x) in sorted(sorted(own[t].items()), key=lambda z: -z[1][1])] for t in T})
+           "max", {t: round(sum(x[1] for x in own[t].values())) for t in T}, (good, bad), rel=["pts", "posavg_" + p, "folie:teampos"],
+           cols=["Spieler", "Starts", "Punkte", "Ø je Start"],
+           b={t: [[nm(i), s, r1(x), r1(x / s)] for i, (s, x) in sorted(sorted(own[t].items()), key=lambda z: -z[1][1])] for t in T})
+        # Über Flex stellen Teams unterschiedlich viele Spieler je Position auf: der Schnitt pro Start macht sie vergleichbar
+        st = {t: sum(x[0] for x in own[t].values()) for t in T}
+        kz("posavg_" + p, "Ø Punkte je " + ONE[p], G_FORM,
+           f"Punkte der gestarteten {POSNAME[p]} geteilt durch ihre Starts. So zählt nicht, wie oft ein Team einen {ONE[p]} aufgestellt hat.",
+           "max", {t: r1(sum(x[1] for x in own[t].values()) / st[t]) if st[t] else None for t in T},
+           rel=["pos_" + p], agg="none", cols=["Spieler", "Starts", "Punkte", "Ø je Start"],
+           b={t: [[nm(i), s, r1(x), r1(x / s)] for i, (s, x) in sorted(sorted(own[t].items()), key=lambda z: -z[1][1])] for t in T})
 
     games = {t: [[wk(w), N[opp(t, w)], res(t, w), "Sieg" if S.won(t, w) else "Niederlage"] for w in range(WEEKS)] for t in T}
     pf = {t: sum(pts(t, w) for w in range(WEEKS)) for t in T}
@@ -616,6 +624,12 @@ TEXT = {
     "pos_RB": ("Punkte der Running Backs", "Alle Punkte, die gestartete Running Backs geholt haben, auch auf der Flex-Position.", "{v} Punkte von Running Backs in der Startelf"),
     "pos_WR": ("Punkte der Wide Receiver", "Alle Punkte, die gestartete Wide Receiver geholt haben, auch auf der Flex-Position.", "{v} Punkte von Wide Receivern in der Startelf"),
     "pos_TE": ("Punkte der Tight Ends", "Alle Punkte, die gestartete Tight Ends geholt haben, auch auf der Flex-Position.", "{v} Punkte von Tight Ends in der Startelf"),
+    "posavg_RB": ("Ø Punkte je Running Back", "Punkte der gestarteten Running Backs geteilt durch ihre Starts. Wer über Flex öfter einen Running Back aufstellt, hat dadurch keinen Vorteil.", "Im Schnitt {v} Punkte pro Running Back in der Startelf"),
+    "posavg_WR": ("Ø Punkte je Wide Receiver", "Punkte der gestarteten Wide Receiver geteilt durch ihre Starts. Wer über Flex öfter einen Wide Receiver aufstellt, hat dadurch keinen Vorteil.", "Im Schnitt {v} Punkte pro Wide Receiver in der Startelf"),
+    "posavg_TE": ("Ø Punkte je Tight End", "Punkte der gestarteten Tight Ends geteilt durch ihre Starts. Wer über Flex öfter einen Tight End aufstellt, hat dadurch keinen Vorteil.", "Im Schnitt {v} Punkte pro Tight End in der Startelf"),
+    "posavg_QB": ("Ø Punkte je Quarterback", "Punkte der gestarteten Quarterbacks geteilt durch ihre Starts. Wochen, in denen die Position leer blieb, zählen nicht mit.", "Im Schnitt {v} Punkte pro Quarterback in der Startelf"),
+    "posavg_K": ("Ø Punkte je Kicker", "Punkte der gestarteten Kicker geteilt durch ihre Starts. Wochen, in denen die Position leer blieb, zählen nicht mit.", "Im Schnitt {v} Punkte pro Kicker in der Startelf"),
+    "posavg_DEF": ("Ø Punkte je Defense", "Punkte der gestarteten Defenses geteilt durch ihre Starts. Wochen, in denen die Position leer blieb, zählen nicht mit.", "Im Schnitt {v} Punkte pro Defense in der Startelf"),
     "pos_K": ("Punkte der Kicker", "Alle Punkte, die gestartete Kicker geholt haben.", "{v} Punkte von Kickern in der Startelf"),
     "pos_DEF": ("Punkte der Defense", "Alle Punkte, die die gestartete Defense geholt hat.", "{v} Punkte von der Defense in der Startelf"),
     "pts": ("Punkte gesamt", "Alle Punkte der Startelf, Woche 1 bis 14.", "{v} Punkte in 14 Wochen"),

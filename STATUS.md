@@ -18,6 +18,7 @@ Zuerst lesen. Ergänzt README.md. Dieses Repository ist öffentlich: keine Liga-
 
 ## Daten
 - Eine Quelle je Statistik (17.12.): Touchdowns nach Sleeper (tm), Fumbles und verlorene Fumbles nach den Spielzügen (ts). stats.one_source() gleicht beides an, build.py ruft es beim Bauen auf. Gibt es eine Rangliste auch als Kennzahl (gleiche Werte), führt jeder Knopf auf die Detailseite (kzFor in template.html); Kennzahlen ohne Rangliste stehen unten in Ranglisten. Bauen ist deterministisch (feste Reihenfolge bei Gleichstand).
+- Positionen (17.12.): Kennzahlen posavg_QB … posavg_DEF = Punkte pro Start (Flex macht Gesamtpunkte ungleich). Steht im Award-Text der Positions-Awards, in der Spalte „Ø je Start“ der Spielertabellen, als Ranglisten-Gruppe „Punkte pro Start“ und auf der Teamseite (Positionen im Ligavergleich). sum() in awards.py/kennzahlen.py nutzt math.fsum, damit jede Python-Version gleich rechnet.
 - update.py: aktuelle Saison nach src/data.json (Umgebungsvariable SLEEPER_LEAGUE_ID).
 - history.py: Vorjahre nach src/data-2024.json und data-2025.json.
 - build.py: baut alle Seiten, rechnet die Ewige Tabelle, setzt teams.json und hall.json ein.
