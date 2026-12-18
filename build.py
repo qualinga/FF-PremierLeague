@@ -48,6 +48,25 @@ every["updated"], every["weeks"] = now.get("updated", ""), len(now["weeks"])
 po_file = root / "src" / "playoffs.json"
 PO = json.loads(po_file.read_text(encoding="utf-8")) if po_file.exists() else {}
 every["po"] = PO
+# Direkte Duelle aller Jahre (Regular Season und Playoffs, auch Flöten-Bowl): h2h[a][b] = [Siege von a gegen b, Niederlagen]
+h2h = [[[0, 0] for _ in now["names"]] for _ in now["names"]]
+def duel(a, b, x, y):
+    if x == y:
+        return
+    w, l = (a, b) if x > y else (b, a)
+    h2h[w][l][0] += 1
+    h2h[l][w][1] += 1
+for y, (_, src) in sorted(pages.items()):
+    for week in json.loads(read(src))["weeks"]:
+        for a, b in week:
+            duel(a["t"], b["t"], a["pts"], b["pts"])
+    po = PO.get(y) or {}
+    if po.get("kind", 0) == 0:  # jede Runde eine Woche; Spiele mit beiden Teams und Punkten
+        for g in po.get("w", []) + po.get("l", []):
+            pts = (po.get("pts") or {}).get(str(po["start"] + (g[0] or 1) - 1))
+            if pts and g[2] is not None and g[3] is not None and pts[g[2]] is not None and pts[g[3]] is not None:
+                duel(g[2], g[3], pts[g[2]], pts[g[3]])
+every["h2h"] = h2h
 every["then"] = {y: json.loads(read(src))["names"] for y, (_, src) in pages.items()}  # Teamnamen der Saison (Historie)
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
