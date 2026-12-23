@@ -69,8 +69,9 @@ def id_tables():
     return sl, pfr, byname, full
 
 
-def season(d, year, sl, pfr, byname, full):
-    P = d["players"]
+def season(d, year, sl, pfr, byname, full, weeks=range(1, LAST_WEEK + 1), pbp=None):
+    """weeks = NFL-Wochen zu d["weeks"] (Playoffs: siehe playoffstats.py), pbp = schon geladene Spielzüge dieser Wochen."""
+    P, weeks = d["players"], list(weeks)
 
     def gsis(i):
         if i in sl:
@@ -80,7 +81,7 @@ def season(d, year, sl, pfr, byname, full):
 
     # Startelf je Woche: NFL-ID -> Team der App, Sleeper-ID zurück, Position
     start, back, defs, dback, missing = {}, {}, {}, {}, set()
-    for w, games in enumerate(d["weeks"][:LAST_WEEK], 1):
+    for w, games in zip(weeks, d["weeks"]):
         start[w], defs[w], dback[w] = {}, {}, {}
         for game in games:
             for side in game:
@@ -102,7 +103,7 @@ def season(d, year, sl, pfr, byname, full):
     sp = collections.defaultdict(lambda: [0] * 10)
     pl = collections.defaultdict(collections.Counter)  # (NFL-ID, Team) -> Werte
     ev = collections.defaultdict(list)  # Einzelfälle: Art -> [Woche, Team, Sleeper-ID, Zusatz ...]
-    plays = [r for r in rows(fetch("pbp", year)) if r["season_type"] == "REG" and int(r["week"]) <= LAST_WEEK]
+    plays = pbp if pbp is not None else [r for r in rows(fetch("pbp", year)) if r["season_type"] == "REG" and int(r["week"]) in weeks]
 
     def info(r):
         if num(r["two_point_attempt"]) or r["play_type"] not in ("run", "pass") or num(r["qb_kneel"]) or num(r["qb_spike"]):
@@ -147,7 +148,7 @@ def season(d, year, sl, pfr, byname, full):
                     T["int"][q] += 1; c["int"] += 1; c["pick6"] += r["td_team"] == r["defteam"]
                     ev["int"].append([w, q, back[r["passer_player_id"]], int(r["td_team"] == r["defteam"])])
             if num(r["pass_touchdown"]):
-                T["td"][q] += 1
+                T["td"][q] += 1; ev["td"].append([w, q, back[r["passer_player_id"]]])
         # Fumbles
         for n in ("1", "2"):
             g = r[f"fumbled_{n}_player_id"]
@@ -171,14 +172,14 @@ def season(d, year, sl, pfr, byname, full):
             if p == "RB":
                 T["rbyd"][t] += num(r["rushing_yards"]); c["rushyd"] += num(r["rushing_yards"])
             if num(r["rush_touchdown"]):
-                T["td"][t] += 1; T["rushtd"][t] += 1; c["rushtd"] += 1
+                T["td"][t] += 1; T["rushtd"][t] += 1; c["rushtd"] += 1; ev["td"].append([w, t, back[g]])
         else:
             T["tgt_" + p][t] += 1; T["rec_" + p][t] += catch
             c["tgt"] += 1; c["rec"] += catch
             if p == "WR":
                 T["wryd"][t] += num(r["receiving_yards"]); c["recyd"] += num(r["receiving_yards"])
             if num(r["pass_touchdown"]):
-                T["td"][t] += 1; c["td"] += 1
+                T["td"][t] += 1; c["td"] += 1; ev["td"].append([w, t, back[g]])
             if r["air_yards"] not in ("", "NA") and num(r["air_yards"]) >= y:
                 T["ez"][t] += 1; T["ez_" + p][t] += 1; T["eztd"][t] += td(r); T["eztd_" + p][t] += td(r)
                 ev["ez"].append([w, t, back[g], int(td(r))])
@@ -193,7 +194,7 @@ def season(d, year, sl, pfr, byname, full):
 
     # Drives mit Stopp in den letzten 5 Yards: Wer machte danach den Touchdown?
     opp = {w: {side["t"]: other["t"] for game in games for side, other in ((game[0], game[1]), (game[1], game[0]))}
-           for w, games in enumerate(d["weeks"][:LAST_WEEK], 1)}
+           for w, games in zip(weeks, d["weeks"])}
     drives = collections.defaultdict(list)
     for r in plays:
         drives[r["game_id"], r["fixed_drive"]].append(r)
@@ -243,7 +244,7 @@ def season(d, year, sl, pfr, byname, full):
 
     # Drops (Pro Football Reference)
     for r in rows(fetch("drops", year)):
-        if r["game_type"] != "REG" or int(r["week"]) > LAST_WEEK:
+        if r["game_type"] != "REG" or int(r["week"]) not in weeks:
             continue
         g = pfr.get(r["pfr_player_id"])
         t = start[int(r["week"])].get(g)

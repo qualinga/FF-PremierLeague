@@ -20,16 +20,18 @@ jobs:
         run: |
           python3 update.py
           python3 playoffs.py
+          python3 playoffstats.py || echo "Spielzüge der Playoffs kommen beim nächsten Lauf"
       - name: App bauen und veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f src/playoffs.json ]; then git add -N src/playoffs.json; fi
-          if git diff --quiet -- src/data.json src/playoffs.json; then exit 0; fi
+          git add -N src/po-events-*.json
+          if git diff --quiet -- src/data.json src/playoffs.json src/po-events-*.json; then exit 0; fi
           python3 build.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data.json docs/*.html
+          git add src/data.json src/po-events-*.json docs/*.html
           if [ -f src/playoffs.json ]; then git add src/playoffs.json; fi
           git commit -m "Daten automatisch aktualisiert"
           git push

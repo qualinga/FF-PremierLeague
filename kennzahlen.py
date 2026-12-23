@@ -727,6 +727,8 @@ def catalog(d, extra=None, ev=None):
        b={t: [[wk(w), N[opp(t, w)], res(t, w)] for w in range(WEEKS)] for t in T}, rel=["pts"])
     # Teamnamen in den Belegen als Teamnummer (die App zeigt den Namen samt Logo), Spaltentyp in ct
     for e in K.values():
+        if "b" in e:  # eigene Kopie: mehrere Kennzahlen teilen sich Zeilen, sonst sieht die zweite schon Nummern statt Namen
+            e["b"] = {t: [list(r) for r in rs] for t, rs in e["b"].items()}
         rows = [r for rs in e.get("b", {}).values() for r in rs]
         e["ct"] = ["t" if rows and all(len(r) > c and r[c] in N for r in rows) else "" for c in range(len(e["cols"]))]
         for rs in e.get("b", {}).values():
@@ -734,6 +736,9 @@ def catalog(d, extra=None, ev=None):
                 for c, x in enumerate(e["ct"]):
                     if x == "t":
                         r[c] = N.index(r[c])
+    for e in K.values():
+        if "same" in e:
+            e["ct"] = K[e["same"]]["ct"]
     return plain(K)
 
 # Klartext je Kennzahl (Wunsch Betreiber 17.12.): Name, Erklärung in einfachen Worten, Satz mit dem Wert ({v}) für die Detailseite.
