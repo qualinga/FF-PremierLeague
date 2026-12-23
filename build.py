@@ -70,6 +70,8 @@ every["h2h"] = h2h
 every["then"] = {y: json.loads(read(src))["names"] for y, (_, src) in pages.items()}  # Teamnamen der Saison (Historie)
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
+# Saisonrückblick (Story je Team) liegt in eigenen Dateien
+template = template.replace("/*RUECKBLICK-CSS*/", read("rueckblick.css"), 1).replace("/*RUECKBLICK*/", read("rueckblick.js"), 1)
 for year, (page, src) in pages.items():
     d = one_source(json.loads(read(src)))  # Awards nach festen Regeln (awards.py), Favoriten aus favs.json
     d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
