@@ -5,10 +5,11 @@ build.py ruft book() beim Bauen auf und legt das Ergebnis in jede Seite, src/rek
 Regeln:
 - Playoff-Spiele zählen mit (Betreiber 23.12.), auch der Flöten-Bowl. Die App zeigt „Gesamt“, „Regular Season“ oder „Playoffs“ und in
   „Gesamt“ den Anteil der Playoffs. Ein Playoff-Spiel zählt erst, wenn Sleeper den Sieger eingetragen hat (playoffstats.games).
-- Kennzahlen, die auf 14 Wochen zugeschnitten sind (Draft, Bye, Spielplan, Glückskonto ...), gibt es nur für die Regular Season.
+- Kennzahlen, die auf 14 Wochen zugeschnitten sind (Draft, Bye, Spielplan, Wochenrang, Glückskonto ...), gibt es nur für die Regular Season.
 - Ein neues Jahr kommt von selbst dazu, sobald es eine Datei src/data-JAHR.json gibt. Fehlt einem Jahr eine
   Kennzahl, bleibt das Jahr dort weg (die App nennt die fehlenden Jahre). Es wird nichts geschätzt.
 - Eine angefangene Saison zählt bei Spiel- und Spieler-Rekorden mit, aber nicht bei Saison-Rekorden.
+- Kennzahlen einer Flex-Position (RB, WR, TE) haben zusätzlich den Schnitt pro Start: alle Werte durch alle Starts, auch über mehrere Jahre.
 - Quoten werden neu gerechnet (alle Treffer durch alle Versuche), nie als Schnitt der Jahresquoten.
 - Aufschlüsselung nach Gegner und Spieler gibt es nur, wenn ihre Summe den Teamwert ergibt (parts prüft das).
 - Siege, Punkte, Gegnerpunkte und Siege gegen alle stehen in der Ewigen Tabelle, nicht hier (keine Doppelungen).
@@ -18,7 +19,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 import awards, playoffstats
 from awards import SLOTS, Season, WEEKS, POS, label
-from kennzahlen import sum  # rechnet auf jeder Python-Version gleich
+from kennzahlen import PER, sum  # rechnet auf jeder Python-Version gleich
 
 TOP = 10
 ONE = {"QB": "Quarterback", "RB": "Running Back", "WR": "Wide Receiver", "TE": "Tight End", "K": "Kicker", "DEF": "Defense"}
@@ -331,6 +332,9 @@ def book(seasons, PO=None, EV=None):
         if id == "gap_avg":
             gap = [[o["pts"] - m["pts"] for m, o in (side[y, w, t] for w in range(weeks[y])) if m["pts"] < o["pts"]] for t in T]
             return [round(sum(x), 2) for x in gap], [len(x) for x in gap]
+        if id in ("rank_opp", "rank_diff"):
+            c = cols.index("Rang des Gegners" if id == "rank_opp" else "Differenz")
+            return [sum(r[c] for r in b[str(t)]) for t in T], [len(b[str(t)]) for t in T]
         if id == "ease":  # Schnitt der Saisons, jede Saison hat gleich viele Spiele
             return e["v"], [1] * len(T)
         pair = {"catchq": ("Catches", "Anspiele"), "cmpq": ("Completions", "Versuche"), "cq_RB": ("Catches", "Targets"), "cq_WR": ("Catches", "Targets"),
@@ -390,7 +394,7 @@ def book(seasons, PO=None, EV=None):
             if not all(val.values()):
                 continue  # Einzelspieler-Werte: stehen bei den Rekorden
             out["q"] = {y: [[int_(x) for x in v[0]], v[1]] for y, v in val.items()}
-            if id not in ("gap_avg", "ease", "sd") and not id.startswith("posavg_"):
+            if id not in ("gap_avg", "ease", "sd", "rank_opp", "rank_diff") and not id.startswith("posavg_"):
                 out["pc"] = 1
             for y, (a, b) in val.items():
                 for t in T:  # Gegenprobe: die Quote der Saison muss herauskommen
@@ -404,6 +408,10 @@ def book(seasons, PO=None, EV=None):
                     out[k] = {y: p[c] for y, p in pa.items()}
         for y, x in have.items():
             out["y"][y] = [int_(v) for v in x["v"]]
+        if e.get("flex"):  # Schnitt pro Start: Starts je Team auf der Position, die App teilt die Summen dadurch
+            out["st"], out["ad"] = {y: x["st"] for y, x in have.items()}, e["ad"]
+        if e.get("sign"):
+            out["sign"] = 1
         for y in zero:
             out["y"][y] = [0] * len(T)
             for k, v in (("o", [[0] * len(T) for _ in T]), ("w", [[] for _ in T])):
@@ -438,6 +446,8 @@ def book(seasons, PO=None, EV=None):
             if "q" in e:
                 e.setdefault("pq", {})[y] = [[int_(round(x, 2)) for x in tot], [sum(x[4] for x in c if x[0] == t) for t in T]]
                 continue
+            if "st" in e:
+                e.setdefault("ps", {})[y] = [sum(f.pos(i) == PER[id] for x in f.games if x[1] == t for i in x[5]) for t in T]
             e.setdefault("py", {})[y] = [int_(round(x, 0 if id.startswith("pos_") or id == "bench" else 1)) for x in tot]
             if "o" in e and all(x[1] is not None for x in c):
                 e.setdefault("po", {})[y] = [[round(sum(x[3] for x in c if x[0] == t and x[1] == o), 1) for o in T] for t in T]

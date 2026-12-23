@@ -3,9 +3,9 @@ const LOGO={stars:`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50"
 willi:`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#0f3a4a"/><circle cx="50" cy="50" r="45" fill="none" stroke="#D2A346" stroke-width="3"/><path d="M26 80V47a24 24 0 0 1 48 0v33l-8-7-8 7-8-7-8 7-8-7z" fill="#F2F0E4"/><circle cx="41" cy="46" r="5" fill="#04263A"/><circle cx="59" cy="46" r="5" fill="#04263A"/><g transform="rotate(-18 50 62)"><path d="M32 62Q50 45 68 62Q50 79 32 62Z" fill="#9c4a22" stroke="#5c2a12" stroke-width="1.2"/><path d="M42 59h16M43 56.5v5M46.5 56.5v5M50 56.5v5M53.5 56.5v5M57 56.5v5" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></svg>`};
 const EXPL={
 'Der Spielmacher':'Meiste Fantasy-Punkte von gestarteten Quarterbacks in Woche 1 bis 14.',
-'Der Kilometerfresser':'Meiste Punkte von gestarteten Running Backs. Ein Running Back auf der Flex-Position zählt mit.',
-'Die Fangmaschine':'Meiste Punkte von gestarteten Wide Receivern, Flex zählt mit.',
-'Der Turm':'Meiste Punkte von gestarteten Tight Ends, Flex zählt mit.',
+'Der Kilometerfresser':'Meiste Punkte pro gestartetem Running Back. Es zählt der Schnitt, damit niemand gewinnt, nur weil öfter ein Running Back auf Flex steht.',
+'Die Fangmaschine':'Meiste Punkte pro gestartetem Wide Receiver. Es zählt der Schnitt, damit niemand gewinnt, nur weil öfter ein Wide Receiver auf Flex steht.',
+'Der Turm':'Meiste Punkte pro gestartetem Tight End. Es zählt der Schnitt, auch für Tight Ends auf Flex.',
 'Der Punktefuß':'Meiste Punkte von gestarteten Kickern.',
 'Die Betonmauer':'Meiste Punkte von gestarteten Defenses.',
 'Der Draft King':'Alle 15 gedrafteten Spieler zusammen haben die meisten Saisonpunkte gemacht, egal in welchem Team sie später standen.',
@@ -46,9 +46,9 @@ const EXPL={
 'Das Uhrwerk':'Die Streuung misst, wie stark die Wochenpunkte um den eigenen Schnitt schwanken. Niedrig heißt konstant.',
 'Der Ehrenmann':'Wenn verloren wurde, dann knapp: kleinster durchschnittlicher Rückstand in Niederlagen.',
 'Der Rohrkrepierer':'Wenigste Punkte von gestarteten Quarterbacks.',
-'Die Sackgasse':'Wenigste Punkte von gestarteten Running Backs, Flex zählt mit.',
-'Die Luftnummer':'Wenigste Punkte von gestarteten Wide Receivern, Flex zählt mit.',
-'Das Phantom':'Wenigste Punkte von gestarteten Tight Ends, Flex zählt mit.',
+'Die Sackgasse':'Wenigste Punkte pro gestartetem Running Back. Es zählt der Schnitt, auch für Running Backs auf Flex.',
+'Die Luftnummer':'Wenigste Punkte pro gestartetem Wide Receiver. Es zählt der Schnitt, auch für Wide Receiver auf Flex.',
+'Das Phantom':'Wenigste Punkte pro gestartetem Tight End. Es zählt der Schnitt, auch für Tight Ends auf Flex.',
 'Der Wackelfuß':'Wenigste Punkte von gestarteten Kickern.',
 'Das Scheunentor':'Wenigste Punkte von gestarteten Defenses.',
 'Der Draft Noob':'Die 15 gedrafteten Spieler haben zusammen die wenigsten Saisonpunkte gemacht.',
@@ -122,7 +122,7 @@ const RANK={
 /* awards whose full table already exists in a slide */
 const SL={'Der Draft King':'draft2','Der Draft Noob':'draft2','Der Doppelschlag':'draft1','Der Fehlzünder':'draft1','Die Sternstunde':'draftwochen','Der Stromausfall':'draftwochen','Der Griff ins Klo':'draft3','Der Waiver-Zauberer':'waiver','Kleeblatt-Kapitän':'verdient','Schwarze-Katzen-Beauftragter':'verdient','Der Bye-Profiteur':'bye','Der Bye-Pechvogel':'bye','Der Nervendompteur':'knapp','Der Herzschmerz':'knapp','Der Ein-Mann-Held':'flips','Um Haaresbreite':'flips','Der Buzzer-Beater':'lastplay','Die freie Fahrt':'spielplan','Der Hindernislauf':'spielplan','Die sichere Bank':'chancen','Der Außenseiter':'chancen','Der Riesentöter':'topwoche','Das Kanonenfutter':'topwoche','Die Fanghände':'drops','Drop It Like It’s Hot':'drops','Der Eiskalte':'redzone','Der Endzone-Sniper':'endzone','Das Streufeuer':'endzone','Der Vollstrecker':'goalline2','Knapp vorbei':'goalline2','Das Sneak-Opfer':'goalline3','Der Überflieger':'ueber','Die Traumehe':'hass','Der Albtraum':'hass','Die Eisernen':'verletzt','Das Lazarett':'verletzt','Der Ehrenmann':'verlieren','Der Tauchgang':'unter','Der Reue-Drop':'waiver2','Der Geisterfahrer':'geister','Der Bye-Week-Blindflug':'geister','Die Zielscheibe':'gegner','Das Schachgehirn':null,'Bank-Flüsterer':null,'Der Münzwerfer':null};
 const bench=t=>G[t].reduce((s,g,w)=>{const pool=[...g.me.s,...g.me.b].sort((a,b)=>P[b].w[w]-P[a].w[w]),used=new Set();let best=0;for(const slot of ['QB','RB','RB','WR','WR','TE','FLEX','K','DEF']){const i=pool.find(i=>!used.has(i)&&(slot==='FLEX'?['RB','WR','TE'].includes(P[i].p):P[i].p===slot));if(i){used.add(i);best+=P[i].w[w]}}return s+best-g.me.pts},0);
-const rankOf=name=>{if(PR[name]){const k=PR[name];return R('Punkte '+POS[k],t=>T[t].pos[k],0,['Der Rohrkrepierer','Die Sackgasse','Die Luftnummer','Das Phantom','Der Wackelfuß','Das Scheunentor'].includes(name))}if(name==='Das Schachgehirn')return R('Punkte auf der Bank liegen gelassen',bench,0,true);if(name==='Bank-Flüsterer')return R('Punkte auf der Bank liegen gelassen',bench);return RANK[name]?.()};
+const rankOf=name=>{if(PR[name]){const k=PR[name],e=(D.kz||{})['posavg_'+k];if(e&&['RB','WR','TE'].includes(k))return R(e.n,t=>e.v[t],1,['Die Sackgasse','Die Luftnummer','Das Phantom'].includes(name));return R('Punkte '+POS[k],t=>T[t].pos[k],0,['Der Rohrkrepierer','Die Sackgasse','Die Luftnummer','Das Phantom','Der Wackelfuß','Das Scheunentor'].includes(name))}if(name==='Das Schachgehirn')return R('Punkte auf der Bank liegen gelassen',bench,0,true);if(name==='Bank-Flüsterer')return R('Punkte auf der Bank liegen gelassen',bench);return RANK[name]?.()};
 const rankTable=(r,hl,bad)=>{const s=r.low?1:-1;return `<table><tr><th>Platz</th><th>Team</th><th>Wert</th></tr>${T.map(x=>x.t).sort((a,b)=>s*(r.v[a]-r.v[b])).map(t=>{const p=1+r.v.filter(v=>s*(v-r.v[t])<0).length;return `<tr${t===hl?' class="me"':''}><td>${rp(bad?11-p:p,p+'.')}</td><td>${lg(t)}${esc(N[t])}</td><td>${f(r.v[t],r.d)}</td></tr>`}).join('')}</table>`};
 function openSheet(title,body){const s=$('#sheet');s.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><button data-close style="float:right" aria-label="Schließen">✕</button><h2>${esc(title)}</h2>${body}</div>`;s.hidden=false;decorate()}
 function closeSheet(){$('#sheet').hidden=true}

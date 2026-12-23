@@ -18,6 +18,10 @@ Aufbau je Saison und Kennzahl (Schlüssel = feste ID, z. B. "flip_w"):
         z. B. ["Von wem", 2, -1] = Einzelfälle des Teams nach Spalte 2 gruppiert und gezählt
   duel  Spalte mit ja/nein, ob es im direkten Duell passierte (optional)
   d     Nachkommastellen des Werts
+  st    Starts je Team auf der Position, av = Wert geteilt durch Starts (nur Kennzahlen einer Position, siehe PER)
+  flex  1 (dazu pos = Position) = die Position kann über Flex unterschiedlich oft besetzt sein: Rang und Stärken/Schwächen gehen nach av statt nach v
+  x     zweiter Zähler zum Wert, z. B. ["Catches", Summe je Team]
+  sub   Zusatzzeile je Team in der Rangliste (fertiger Text)
 
 Regeln wie in awards.py: Woche 1 bis 14, nur Startelf. Ein Spielerwert zählt immer für das Team,
 in dessen Startelf der Spieler in dieser Woche stand (Team zuerst, Entscheidung Betreiber 17.12.).
@@ -37,11 +41,18 @@ def sum(it, start=0):
     return builtins.sum(it, start)
 sys.dont_write_bytecode = True
 import awards
-from awards import Season, WEEKS, POS, POSNAME, winners, pct, label
+from awards import Season, WEEKS, POS, FLEX, POSNAME, winners, pct, label
 
 ROOT = Path(__file__).parent
 G_FORM, G_DRAFT, G_LUCK, G_PLAY, G_ONE = ("Punkte und Form", "Draft und Kader", "Glück und Spielplan",
                                           "Spielzüge", "Einzelspieler im Team")
+
+
+# Kennzahlen einer einzelnen Position: dazu gibt es immer den Schnitt pro Start.
+# Nur RB, WR und TE können über Flex öfter aufgestellt sein, bei QB, K und DEF hat jedes Team gleich viele Starts.
+PER = {"rbyd": "RB", "wryd": "WR", "st_rb": "RB", "st_rbc": "RB", "st_wr": "WR", "st_te": "TE",
+       **{f"{a}_{p}": p for a in ("tgt", "rz", "ez") for p in FLEX},
+       "cmp": "QB", "int": "QB", "st_qb": "QB", "fgm": "K", "fg50": "K", "fg55": "K", "dint": "DEF", "sack": "DEF", "deftd": "DEF"}
 
 
 def r1(x):
@@ -88,15 +99,15 @@ def catalog(d, extra=None, ev=None):
                      "WR": ("Die Fangmaschine", "Die Luftnummer"), "TE": ("Der Turm", "Das Phantom"),
                      "K": ("Der Punktefuß", "Der Wackelfuß"), "DEF": ("Die Betonmauer", "Das Scheunentor")}[p]
         kz("pos_" + p, "Punkte " + POSNAME[p], G_FORM, f"Fantasy-Punkte aller gestarteten {POSNAME[p]} (Flex zählt mit).",
-           "max", {t: round(sum(x[1] for x in own[t].values())) for t in T}, (good, bad), rel=["pts", "posavg_" + p, "folie:teampos"],
+           "max", {t: round(sum(x[1] for x in own[t].values())) for t in T}, (None, None) if p in FLEX else (good, bad), rel=["pts", "posavg_" + p, "folie:teampos"],
            cols=["Spieler", "Starts", "Punkte", "Ø je Start"],
            b={t: [[nm(i), s, r1(x), r1(x / s)] for i, (s, x) in sorted(sorted(own[t].items()), key=lambda z: -z[1][1])] for t in T})
         # Über Flex stellen Teams unterschiedlich viele Spieler je Position auf: der Schnitt pro Start macht sie vergleichbar
         st = {t: sum(x[0] for x in own[t].values()) for t in T}
         kz("posavg_" + p, "Ø Punkte je " + ONE[p], G_FORM,
            f"Punkte der gestarteten {POSNAME[p]} geteilt durch ihre Starts. So zählt nicht, wie oft ein Team einen {ONE[p]} aufgestellt hat.",
-           "max", {t: r1(sum(x[1] for x in own[t].values()) / st[t]) if st[t] else None for t in T},
-           rel=["pos_" + p], agg="none", cols=["Spieler", "Starts", "Punkte", "Ø je Start"],
+           "max", {t: round(sum(x[1] for x in own[t].values()) / st[t], 2) if st[t] else None for t in T},
+           (good, bad) if p in FLEX else (None, None), rel=["pos_" + p], agg="none", cols=["Spieler", "Starts", "Punkte", "Ø je Start"],
            b={t: [[nm(i), s, r1(x), r1(x / s)] for i, (s, x) in sorted(sorted(own[t].items()), key=lambda z: -z[1][1])] for t in T})
 
     games = {t: [[wk(w), N[opp(t, w)], res(t, w), "Sieg" if S.won(t, w) else "Niederlage"] for w in range(WEEKS)] for t in T}
@@ -329,7 +340,7 @@ def catalog(d, extra=None, ev=None):
     parts = {t: (wins[t] - allp[t] / 9, lucky[t], cw[t] - cl[t], fw[t] - fl[t]) for t in T}
     konto = {t: r1(sum(parts[t]) / 4) for t in T}
     kz("konto", "Glückskonto", G_LUCK, "Vier Arten von Glück in Siegen, gleich gewichtet. Plus heißt Glück, Minus heißt Pech.", "max",
-       konto, ("Kleeblatt-Kapitän", "Schwarze-Katzen-Beauftragter"), rel=["allplay", "luckwins", "close_w", "flip_w", "folie:konto"],
+       konto, ("Kleeblatt-Kapitän", "Schwarze-Katzen-Beauftragter"), rel=["rank_opp", "rank_diff", "allplay", "luckwins", "close_w", "flip_w", "folie:konto"],
        agg="sum", cols=["Spielplan (Siege minus All-Play)", "Glückssiege", "Knappe Spiele", "Gedrehte Spiele", "Konto"],
        b={t: [[r1(parts[t][0]), parts[t][1], parts[t][2], parts[t][3], konto[t]]] for t in T})
 
@@ -362,9 +373,30 @@ def catalog(d, extra=None, ev=None):
     wrank = lambda t, w: 1 + sum(pts(o, w) > pts(t, w) for o in T)
     kz("ease", "Spielplan-Leichtigkeit", G_LUCK,
        "Wie viele Siege die anderen neun Teams im Schnitt mit diesem Spielplan geholt hätten. Hoch = leichter Spielplan.", "max", ease,
-       ("Die freie Fahrt", "Der Hindernislauf"), rel=["top_w", "chance", "folie:spielplan", "folie:tausch"], agg="none",
-       cols=["Woche", "Gegner", "Punkte des Gegners", "Rang des Gegners in der Woche"],
-       b={t: [[wk(w), N[opp(t, w)], r1(S.op(t, w)["pts"]), wrank(opp(t, w), w)] for w in range(WEEKS)] for t in T})
+       ("Die freie Fahrt", "Der Hindernislauf"), rel=["rank_opp", "rank_diff", "top_w", "chance", "folie:spielplan", "folie:tausch"], agg="none",
+       cols=["Woche", "Gegner", "Punkte des Gegners", "Rang des Gegners", "Eigener Rang"],
+       b={t: [[wk(w), N[opp(t, w)], r1(S.op(t, w)["pts"]), wrank(opp(t, w), w), wrank(t, w)] for w in range(WEEKS)] for t in T})
+    # Wochenrang: 1 = meiste Punkte der Woche. Neutral = Ø-Rang, den ein zufälliger Gegner gehabt hätte (alle außer dem Team selbst)
+    WR = [[wrank(t, w) for w in range(WEEKS)] for t in T]
+    own_r = {t: round(sum(WR[t]) / WEEKS, 2) for t in T}
+    opp_r = {t: round(sum(WR[opp(t, w)][w] for w in range(WEEKS)) / WEEKS, 2) for t in T}
+    fair = {t: round(sum(WR[o][w] for o in T if o != t for w in range(WEEKS)) / WEEKS / (n - 1), 2) for t in T}
+    de = lambda x, plus=False: (("+" if plus and x > 0 else "−" if x < 0 else "") + f"{abs(x):.2f}").replace(".", ",")
+    rrows = {t: [[wk(w), N[opp(t, w)], WR[t][w], WR[opp(t, w)][w], WR[opp(t, w)][w] - WR[t][w]] for w in range(WEEKS)] for t in T}
+    rcols = ["Woche", "Gegner", "Eigener Rang", "Rang des Gegners", "Differenz"]
+    both = {t: f"Ø-Rang\u00a0{de(own_r[t])} · Gegner\u00a0{de(opp_r[t])}" for t in T}
+    def lucky_plan(t):
+        x = round(opp_r[t] - fair[t], 2)
+        return f"Normal wären {de(fair[t])}<br>" + (f"{de(abs(x))} leichter: Glück" if x > 0 else f"{de(abs(x))} schwerer: Pech" if x < 0 else "genau normal")
+    kz("rank_opp", "Ø Wochenrang der Gegner", G_LUCK, "Durchschnittlicher Rang der Gegner in der Woche des Duells.", "max", opp_r,
+       rel=["rank_diff", "ease", "konto"], agg="none", cols=rcols, b=rrows)
+    kz("rank_diff", "Wochenrang: Team gegen Gegner", G_LUCK, "Ø-Rang der Gegner minus eigener Ø-Rang.", "max",
+       {t: round(sum(r[4] for r in rrows[t]) / WEEKS, 2) for t in T}, rel=["rank_opp", "allplay", "konto", "ease"], agg="none", cols=rcols, b=rrows)
+    K["rank_diff"]["sign"], K["rank_diff"]["own"] = 1, [own_r[t] for t in T]
+    K["rank_opp"]["sub"] = [lucky_plan(t) for t in T]
+    for id in ("rank_diff", "ease", "konto"):
+        K[id]["sub"] = [both[t] for t in T]
+    K["allplay"]["sub"] = [f"Ø Wochenrang {de(own_r[t])}" for t in T]
     K["ease"]["matrix"] = W  # Siege von Team (Zeile) mit dem Spielplan von Team (Spalte)
 
     if n == 10:
@@ -725,6 +757,29 @@ def catalog(d, extra=None, ev=None):
     kz("pa", "Gegnerpunkte", G_FORM, "Punkte, die die Gegner in Woche 1 bis 14 gegen das Team geholt haben.", "min",
        {t: round(sum(S.op(t, w)["pts"] for w in range(WEEKS)), 2) for t in T}, cols=["Woche", "Gegner", "Ergebnis"],
        b={t: [[wk(w), N[opp(t, w)], res(t, w)] for w in range(WEEKS)] for t in T}, rel=["pts"])
+    # Schnitt pro Start (Wunsch Betreiber 23.12.), gleiche Definition wie posavg_*: Summe geteilt durch die Starts auf der Position
+    count = {}
+    for t, w, i in starts:
+        count[t, i] = count.get((t, i), 0) + 1
+    team_starts = {p: [sum(c for (o, i), c in count.items() if o == t and S.pos(i) == p) for t in T] for p in POS}
+    by_name = {(t, nm(i)): c for (t, i), c in count.items()}
+    for id, p in PER.items():
+        e = K.get(id)
+        if not e:
+            continue
+        dec = 1 if max(e["v"]) >= 1000 else 2  # Yards mit einer Stelle, seltene Ereignisse mit zwei
+        st = team_starts[p]
+        e["st"], e["ad"] = st, dec
+        half = lambda x: math.floor(x * 10 ** dec + .5) / 10 ** dec  # ab ,5 aufrunden wie in der App, sonst weicht der Rang vom Rekordbuch ab
+        e["av"] = [half(e["v"][t] / st[t]) if st[t] else None for t in T]
+        if p in FLEX:
+            e["flex"], e["pos"] = 1, p
+        if e["cols"][0] == "Spieler":
+            c = next((c for c in ("Catches", "Touchdowns", "Versuche") if c in e["cols"][2:]), None)
+            if c:
+                e["x"] = [c, [sum(r[e["cols"].index(c)] for r in e["b"][str(t)]) for t in T]]
+            e["b"] = {t: [r + [by_name[int(t), r[0]], half(r[1] / by_name[int(t), r[0]])] for r in rs] for t, rs in e["b"].items()}
+            e["cols"] = e["cols"] + ["Starts", "Ø je Start"]
     # Teamnamen in den Belegen als Teamnummer (die App zeigt den Namen samt Logo), Spaltentyp in ct
     for e in K.values():
         if "b" in e:  # eigene Kopie: mehrere Kennzahlen teilen sich Zeilen, sonst sieht die zweite schon Nummern statt Namen
@@ -787,6 +842,8 @@ TEXT = {
     "konto": ("Glückskonto", "Vier Arten von Glück in Siegen gezählt und gleich gewichtet. Plus heißt Glück, Minus heißt Pech.", "Glückskonto: {v}"),
     "bye": ("Bye-Glück", "Punkte der Stars, die dem Gegner wegen Bye fehlten, minus die der eigenen Stars, die fehlten.", "Bye-Glück: {v} Punkte"),
     "ease": ("Leichtigkeit des Spielplans", "So viele Siege hätten die anderen neun Teams im Schnitt mit diesem Spielplan geholt. Hohe Zahl = leichter Spielplan.", "Mit diesem Spielplan hätten die anderen im Schnitt {v} Siege geholt"),
+    "rank_opp": ("Ø Wochenrang der Gegner", "Jede Woche bekommen alle zehn Teams einen Rang nach Punkten, Rang 1 ist die beste Woche. Hier steht, welchen Rang die Gegner im Schnitt hatten, als sie gegen dieses Team spielten. Hohe Zahl = die Gegner hatten gerade schwache Wochen, das ist Glück. Niedrige Zahl = Pech. „Normal“ ist der Schnitt aller anderen neun Teams.", "Die Gegner hatten im Schnitt Rang {v} der Woche"),
+    "rank_diff": ("Wochenrang: Team gegen Gegner", "Rang der Gegner minus eigener Rang, im Schnitt aller Wochen (Rang 1 = beste Woche). Plus = meist besser platziert als der Gegner, Minus = meist schlechter. In der einzelnen Woche heißt Plus Sieg und Minus Niederlage. Hier steckt Stärke und Glück zusammen: Der eigene Rang ist Leistung, der Rang der Gegner ist Glück.", "{v} Ränge Unterschied zum Gegner"),
     "chance": ("Playoff-Chance", "In wie viel Prozent aller möglichen Spielpläne das Team unter die besten sechs gekommen wäre.", "Playoff-Chance: {v}"),
     "top_w": ("Siege gegen ein Top-3-Team", "Siege gegen ein Team, das in dieser Woche zu den drei punktbesten gehörte.", "{v} Siege gegen ein Top-3-Team der Woche"),
     "top_l": ("Niederlagen gegen ein Top-3-Team", "Niederlagen gegen ein Team, das in dieser Woche zu den drei punktbesten gehörte.", "{v} Niederlagen gegen ein Top-3-Team der Woche"),

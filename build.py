@@ -77,6 +77,20 @@ for y, (_, src) in sorted(pages.items()):
 every["h2h"] = h2h
 every["then"] = {y: json.loads(read(src))["names"] for y, (_, src) in pages.items()}  # Teamnamen der Saison (Historie)
 
+
+def rank_table(d):
+    """Ø-Rang selbst, Ø-Rang der Gegner und Unterschied je Team (aus kennzahlen.py)."""
+    diff, own, opp = d["kz"]["rank_diff"]["v"], d["kz"]["rank_diff"]["own"], d["kz"]["rank_opp"]["v"]
+    de = lambda x: f"{x:.2f}".replace(".", ",")
+    rows = [f'<tr><td>{d["names"][t]}</td><td>{de(own[t])}</td><td>{de(opp[t])}</td>'
+            f'<td class="{"g" if diff[t] > 0 else "b" if diff[t] < 0 else ""}">{"+" if diff[t] > 0 else "−" if diff[t] < 0 else ""}{de(abs(diff[t]))}</td></tr>'
+            for t in sorted(range(len(diff)), key=lambda t: (-diff[t], t))]
+    return ("<table>\n<tr><th>Team</th><th>Ø-Rang selbst</th><th>Ø-Rang Gegner</th><th>Differenz</th></tr>\n" + "\n".join(rows) + "\n</table>\n"
+            '<p class="src">Rang 1 = meiste Punkte der Woche. Plus = im Schnitt besser platziert als die Gegner. Glück steckt im Rang der Gegner: hohe Zahl = schwache Gegner.</p>'
+            '<button data-kz="rank_diff" style="width:100%;margin:6px 0">Jede Woche einzeln →</button>'
+            '<button data-kz="rank_opp" style="width:100%;margin:6px 0">Wer hatte Glück mit den Gegnern? →</button>')
+
+
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
 # Saisonrückblick (Story je Team) liegt in eigenen Dateien
 template = template.replace("/*RUECKBLICK-CSS*/", read("rueckblick.css"), 1).replace("/*RUECKBLICK*/", read("rueckblick.js"), 1)
@@ -88,6 +102,10 @@ for year, (page, src) in pages.items():
     d["awards"], d["favs"] = awards.compute(d, awards.load_extra().get(year)), json.loads(read("favs.json")).get(year, [])
     ev = root / "src" / f"events-{year}.json"  # Einzelfälle aus stats.py
     d["kz"] = kennzahlen.catalog(d, awards.load_extra().get(year), json.loads(ev.read_text(encoding="utf-8")) if ev.exists() else None)
+        # Auswertung „Rangpunkte: für sich, gegen sich“ zeigt dieselbe Zahl wie die Kennzahl Wochenrang: Tabelle von dort, damit es nur eine Rechnung gibt
+    for s in d["slides"]:
+        if s["id"] == "powerpunkte":
+            s["e"], s["h"], s["b"] = "Wochenrang", d["kz"]["rank_diff"]["n"], rank_table(d)
     data[year] = d
 # Rekordbuch über alle Jahre (rekorde.py): gleiche Daten in jeder Seite, gelesen erst beim Öffnen
 template = template.replace("/*REKDATA*/", json.dumps(rekorde.book({y: (d, d["kz"]) for y, d in data.items()}, PO, POEV), ensure_ascii=False,
