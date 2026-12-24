@@ -84,6 +84,47 @@ class Season:
     def won(self, t, w):
         return self.me(t, w)["pts"] > self.op(t, w)["pts"]
 
+    def table(self, w):
+        """Tabellenplatz je Team nach Woche w (0 = nach Woche 1): Siege, bei Gleichstand Punkte."""
+        T = range(self.n)
+        wins = {t: sum(self.won(t, x) for x in range(w + 1)) for t in T}
+        pf = {t: round(sum(self.me(t, x)["pts"] for x in range(w + 1)), 2) for t in T}
+        order = sorted(T, key=lambda t: (-wins[t], -pf[t], t))
+        return {t: order.index(t) + 1 for t in T}
+
+    def red_wedding(self):
+        """Höchster Sieg je Team: (Vorsprung, Woche) oder None ohne Sieg."""
+        out = {}
+        for t in range(self.n):
+            ws = [(round(self.me(t, w)["pts"] - self.op(t, w)["pts"], 2), w) for w in range(WEEKS) if self.won(t, w)]
+            out[t] = max(ws, key=lambda x: (x[0], -x[1])) if ws else None
+        return out
+
+    def ugly_win(self):
+        """Wenigste Punkte, mit denen ein Team trotzdem gewonnen hat: (Punkte, Woche) oder None."""
+        out = {}
+        for t in range(self.n):
+            ws = [(round(self.me(t, w)["pts"], 2), w) for w in range(WEEKS) if self.won(t, w)]
+            out[t] = min(ws) if ws else None
+        return out
+
+    def jon_snow(self):
+        """Tiefster Tabellenplatz ab Woche 7 (Platz, Woche) und Endplatz je Team."""
+        tabs = [self.table(w) for w in range(WEEKS)]
+        low = {t: max(((tabs[w][t], w) for w in range(6, WEEKS)), key=lambda x: (x[0], -x[1])) for t in range(self.n)}
+        return low, tabs[WEEKS - 1]
+
+    def last_weeks(self):
+        """Wochen, nach denen das Team Tabellenletzter war."""
+        tabs = [self.table(w) for w in range(WEEKS)]
+        return {t: [w for w in range(WEEKS) if tabs[w][t] == self.n] for t in range(self.n)}
+
+    def kingslayer(self, champ):
+        """Siege gegen den Titelverteidiger je Team: Liste der Wochen."""
+        if champ is None or champ >= self.n:
+            return None
+        return {t: [w for w in range(WEEKS) if t != champ and self.op(t, w)["t"] == champ and self.won(t, w)] for t in range(self.n)}
+
     def starters(self, t):
         for w in range(WEEKS):
             for i in self.me(t, w)["s"]:
@@ -103,9 +144,19 @@ class Season:
 
 def winners(values, best):
     """values: {team: wert}. Gibt alle Teams mit dem besten Wert zurück."""
+    if not values:
+        return [], None
     pick = max if best == "max" else min
     v = pick(values.values())
     return [t for t, x in values.items() if x == v], v
+
+
+def prev_champ(d):
+    """Meister der Vorsaison (Team-Nummer) aus src/hall.json, sonst None (z. B. 2024: Meister 2023 fehlt)."""
+    year = int(d.get("season") or 2026)
+    path = ROOT / "src" / "hall.json"
+    hall = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return next((h["champ"]["t"] for h in hall if h.get("year") == year - 1 and h.get("champ")), None)
 
 
 def compute(d, extra=None):
@@ -208,6 +259,25 @@ def compute(d, extra=None):
     add("Der Fußabtreter der Liga", C_DRAFT, True, [t for v, t, w in loss if v == m],
         lambda t: (lambda w: f"{f(m, 2)} Rückstand in Woche {w + 1} gegen {N[S.op(t, w)['t']]}")(
             next(w for v, x, w in loss if v == m and x == t)))
+
+    # Neu 23.12.2026 (Chris): The Red Wedding, Statthalter von Minas Morgul, Jon Snow, Arthur Spooner, Kingslayer
+    rw = S.red_wedding()
+    tg, v = winners({t: x[0] for t, x in rw.items() if x}, "max")
+    add("The Red Wedding", C_DRAFT, False, tg, lambda t: f"{f(v, 2)} Punkte Vorsprung in Woche {rw[t][1] + 1} gegen {N[S.op(t, rw[t][1])['t']]}")
+    uw = S.ugly_win()
+    tb, v = winners({t: x[0] for t, x in uw.items() if x}, "min")
+    add("Statthalter von Minas Morgul", C_LUCK, True, tb, lambda t: f"Nur {f(v, 2)} Punkte in Woche {uw[t][1] + 1} und trotzdem gegen {N[S.op(t, uw[t][1])['t']]} gewonnen")
+    low, fin = S.jon_snow()
+    tg, v = winners({t: low[t][0] - fin[t] for t in T if fin[t] <= 6 and low[t][0] >= 8}, "max")
+    add("Jon Snow", C_LUCK, False, tg, lambda t: f"Nach Woche {low[t][1] + 1} nur Platz {low[t][0]}, am Ende Platz {fin[t]} und in den Playoffs")
+    lw = S.last_weeks()
+    tb, v = winners({t: len(x) for t, x in lw.items() if x}, "max")
+    add("Arthur Spooner", C_DRAFT, True, tb, lambda t: f"{v} {'Woche' if v == 1 else 'Wochen'} Tabellenletzter")
+    ch = prev_champ(d)
+    ks = S.kingslayer(ch)
+    if ks:
+        tg, v = winners({t: x[0] for t, x in ks.items() if x}, "min")
+        add("Kingslayer", C_LUCK, False, tg, lambda t: f"Als Erster den Titelverteidiger {N[ch]} geschlagen, Woche {v + 1}")
 
     def streak(t, win):
         best = cur = 0; end = 0

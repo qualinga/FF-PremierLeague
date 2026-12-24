@@ -65,7 +65,7 @@ def catalog(d, extra=None, ev=None):
     T = range(n)
     K = {}
 
-    def kz(id, n_, g, e, best, v, aw=(None, None), key=None, pair=None, rel=(), agg="sum", cols=(), b=None, views=(), duel=None):
+    def kz(id, n_, g, e, best, v, aw=(None, None), key=None, pair=None, rel=(), agg="sum", cols=(), b=None, views=(), duel=None, elig=None):
         vals = [v[t] for t in T]
         d_ = max([len(f"{x:.2f}".rstrip("0").split(".")[1]) for x in vals if isinstance(x, float)] or [0])
         K[id] = {"n": n_, "g": g, "e": e, "best": best, "v": vals, "d": d_,
@@ -74,6 +74,8 @@ def catalog(d, extra=None, ev=None):
             K[id]["views"] = [list(x) for x in views]
         if duel is not None:
             K[id]["duel"] = duel
+        if elig is not None:  # nur diese Teams können den Award bekommen (Regel mit Bedingung, z. B. Jon Snow)
+            K[id]["elig"] = sorted(elig)
         if key is not None:
             K[id]["key"] = [key[t] for t in T]
         if pair:
@@ -142,6 +144,31 @@ def catalog(d, extra=None, ev=None):
     kz("gap_max", "Höchster Rückstand", G_FORM, "Die deutlichste Niederlage: Abstand zum Gegner.", "min",
        {t: round(S.op(t, gapw[t])["pts"] - pts(t, gapw[t]), 2) for t in T}, (None, "Der Fußabtreter der Liga"),
        rel=["gap_avg"], agg="max", cols=lcols, b={t: lineup(t, gapw[t]) for t in T})
+
+    # Neu 23.12.2026 (Chris): The Red Wedding, Statthalter von Minas Morgul, Jon Snow, Arthur Spooner, Kingslayer
+    rw = S.red_wedding()
+    kz("win_max", "Höchster Sieg", G_FORM, "Der deutlichste Sieg: Vorsprung auf den Gegner.", "max",
+       {t: rw[t][0] if rw[t] else None for t in T}, ("The Red Wedding", None), pair="gap_max", rel=["win_lo"], agg="max",
+       cols=lcols, b={t: lineup(t, rw[t][1]) if rw[t] else [] for t in T})
+    uw = S.ugly_win()
+    kz("win_lo", "Schwächster Sieg", G_LUCK, "Die wenigsten Punkte, mit denen ein Team trotzdem gewonnen hat.", "max",
+       {t: uw[t][0] if uw[t] else None for t in T}, (None, "Statthalter von Minas Morgul"), rel=["win_max", "wk_lo"], agg="min",
+       cols=lcols, b={t: lineup(t, uw[t][1]) if uw[t] else [] for t in T})
+    low, fin = S.jon_snow()
+    kz("low_rank", "Aufholjagd ab Woche 7", G_LUCK, "Wie viele Plätze ein Team vom schlechtesten Tabellenplatz ab Woche 7 bis zum Ende gutgemacht hat. Den Award bekommt nur, wer dabei auf Platz 8 oder schlechter stand und noch in die Top 6 kam.", "max",
+       {t: low[t][0] - fin[t] for t in T}, ("Jon Snow", None), elig=[t for t in T if fin[t] <= 6 and low[t][0] >= 8],
+       rel=["last_wk"], agg="max", cols=["Woche", "Platz danach", "Endplatz"],
+       b={t: [[wk(low[t][1]), low[t][0], fin[t]]] for t in T})
+    lw = S.last_weeks()
+    kz("last_wk", "Wochen als Tabellenletzter", G_FORM, "Nach wie vielen Wochen das Team ganz unten in der Tabelle stand.", "min",
+       {t: len(lw[t]) for t in T}, (None, "Arthur Spooner"), rel=["low_rank"], agg="sum", cols=["Woche", "Gegner", "Spielstand"],
+       b={t: [[wk(w), N[opp(t, w)], res(t, w)] for w in lw[t]] for t in T})
+    ch = awards.prev_champ(d)
+    ks = S.kingslayer(ch)
+    if ks:
+        kz("kingslayer", "Erster Sieg gegen den Titelverteidiger", G_LUCK, f"In welcher Woche ein Team den Meister der Vorsaison ({N[ch]}) zum ersten Mal geschlagen hat. Den Award bekommt, wer das als Erster geschafft hat.", "min",
+           {t: wk(ks[t][0]) if t != ch and ks[t] else None for t in T}, ("Kingslayer", None), agg="min", cols=["Woche", "Gegner", "Spielstand"],
+           b={t: [[wk(w), N[opp(t, w)], res(t, w)] for w in ks[t]] for t in T})
 
     def streak(t, win):
         best = cur = 0; end = 0
@@ -897,14 +924,14 @@ def plain(K):
 def award_winners(entry):
     """Welche Teams nach dieser Kennzahl die beiden Awards bekommen."""
     vals = entry.get("key") or entry["v"]
-    have = {t: x for t, x in enumerate(vals) if x is not None}
+    have = {t: x for t, x in enumerate(vals) if x is not None and ("elig" not in entry or t in entry["elig"])}
     out = {}
     good, bad = entry["aw"]
     if good:
         out[good] = set(winners(have, entry["best"])[0])
     if bad:
         out[bad] = set(winners(have, "min" if entry["best"] == "max" else "max")[0])
-    return out
+    return {k: v for k, v in out.items() if v}  # kein Team erfüllt die Regel: Award entfällt
 
 
 def main():

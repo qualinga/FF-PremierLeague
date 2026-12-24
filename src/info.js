@@ -2,6 +2,11 @@ const star=(x,y,r)=>Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2
 const LOGO={stars:`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#672436"/><circle cx="50" cy="50" r="45" fill="none" stroke="#D2A346" stroke-width="3"/><polygon points="${star(50,45,29)}" fill="#D2A346"/><polygon points="${star(24,70,7)}" fill="#fff"/><polygon points="${star(50,81,7)}" fill="#fff"/><polygon points="${star(76,70,7)}" fill="#fff"/></svg>`,
 willi:`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#0f3a4a"/><circle cx="50" cy="50" r="45" fill="none" stroke="#D2A346" stroke-width="3"/><path d="M26 80V47a24 24 0 0 1 48 0v33l-8-7-8 7-8-7-8 7-8-7z" fill="#F2F0E4"/><circle cx="41" cy="46" r="5" fill="#04263A"/><circle cx="59" cy="46" r="5" fill="#04263A"/><g transform="rotate(-18 50 62)"><path d="M32 62Q50 45 68 62Q50 79 32 62Z" fill="#9c4a22" stroke="#5c2a12" stroke-width="1.2"/><path d="M42 59h16M43 56.5v5M46.5 56.5v5M50 56.5v5M53.5 56.5v5M57 56.5v5" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></svg>`};
 const EXPL={
+'The Red Wedding':'Der höchste Sieg der Saison: der größte Vorsprung auf den Gegner in einem Spiel, Woche 1 bis 14. Eingeladen, bewirtet, abgeschlachtet.',
+'Statthalter von Minas Morgul':'Die wenigsten Punkte, mit denen ein Team trotzdem gewonnen hat, Woche 1 bis 14. Hässlich, aber es hat gereicht.',
+'Jon Snow':'Nach Woche 7 oder später auf Platz 8 oder schlechter, am Ende trotzdem in den Top 6 und in den Playoffs. Totgesagt, zurückgekommen. Erfüllt das kein Team, gibt es den Award in dieser Saison nicht.',
+'Arthur Spooner':'Die meisten Wochen als Tabellenletzter, gezählt wird die Tabelle nach jeder Woche 1 bis 14. Wohnt im Keller und beschwert sich trotzdem.',
+'Kingslayer':'Wer als Erster in der Saison den Titelverteidiger, also den Meister der Vorsaison, geschlagen hat. Ohne bekannten Vorjahresmeister gibt es den Award nicht.',
 'Der Spielmacher':'Meiste Fantasy-Punkte von gestarteten Quarterbacks in Woche 1 bis 14.',
 'Der Kilometerfresser':'Meiste Punkte pro gestartetem Running Back. Es zählt der Schnitt, damit niemand gewinnt, nur weil öfter ein Running Back auf Flex steht.',
 'Die Fangmaschine':'Meiste Punkte pro gestartetem Wide Receiver. Es zählt der Schnitt, damit niemand gewinnt, nur weil öfter ein Wide Receiver auf Flex steht.',
