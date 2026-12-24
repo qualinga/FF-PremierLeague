@@ -89,6 +89,95 @@ const EXPL={
 'Der Münzwerfer':'Die teuerste einzelne Start-oder-Bank-Entscheidung: größter Punkteabstand in einer Woche zwischen einem Bankspieler und einem gestarteten Spieler derselben Position.',
 'Der Geisterfahrer':'Ein Spieler stand in der Startelf, obwohl er vorab als Out gemeldet war.',
 'Der Bye-Week-Blindflug':'Spieler standen in der Startelf, obwohl ihr NFL-Team in der Woche spielfrei hatte.'};
+/* Warum heißt der Award so? Schlüssel = interner Titel aus awards.py */
+const NAMEWHY={
+'Der Spielmacher':'Maradona hatte 1986 die „Hand Gottes“. Dein Quarterback hat den Arm dazu, und im Gegensatz zu Maradona ist hier alles regelkonform.',
+'Der Kilometerfresser':'Terry Jeffords aus Brooklyn Nine-Nine: Oberarme wie Baumstämme, redet von sich in der dritten Person. Terry läuft durch Verteidiger wie durch Joghurt.',
+'Die Fangmaschine':'Die Air Force One ist das Flugzeug des US-Präsidenten. Deine Receiver fliegen genauso, nur mit weniger Sicherheitspersonal.',
+'Der Turm':'Brienne von Tarth aus Game of Thrones ist größer als fast alle Ritter in Westeros und lässt sich von niemandem umwerfen. Genau so ein Tight End.',
+'Der Punktefuß':'Im Fußball bekommt der beste Torschütze den Goldenen Schuh. Hier bekommt ihn ausnahmsweise mal jemand, der in der NFL wirklich mit dem Fuß spielt.',
+'Die Betonmauer':'Die Nachtwache aus Game of Thrones bewacht die Mauer, an der nichts vorbeikommt. Die Defense auch, und sie friert dabei nicht mal.',
+'Der Doppelschlag':'Links, rechts, liegt. Runde 1 und Runde 2 haben eingeschlagen wie im Boxring.',
+'Die Sternstunde':'Eine Woche, in der jeder Draft-Pick brannte. Der Draft-Abend hat sich ausnahmsweise mal gelohnt.',
+'Der Waiver-Zauberer':'Wie bei „Bares für Rares“, nur andersrum: Auf dem Flohmarkt namens Waiver Wire was Unscheinbares geholt, und plötzlich war es Gold wert.',
+'Der Platzhirsch':'Der letzte Gegner im Videospiel, an dem alle scheitern. Gegen jeden gespielt, fast jeden geschlagen.',
+'Die Touchdown-Maschine':'Die Endzone ist für dieses Team kein Ziel, sondern ein Kumpel, bei dem man jederzeit vorbeischaut.',
+'Die Explosion':'Eine Woche, in der alles gleichzeitig getroffen hat. Der Gegner hat bis heute Tinnitus.',
+'Die Welle':'„Run, Forrest, run!“ Forrest Gump hat einfach nicht aufgehört zu laufen, dieses Team einfach nicht aufgehört zu gewinnen.',
+'Kleeblatt-Kapitän':'Glück ist keine Fähigkeit, aber hier gibt es trotzdem einen Pokal dafür. Glückwunsch, du Glückspilz.',
+'Der Bye-Profiteur':'„Bye Bye Bye“ von *NSYNC: Ausgerechnet wenn es gegen dich ging, haben sich die Stars der Gegner verabschiedet.',
+'Der Nervendompteur':'Der Basketball-Jubel mit dem Finger am Unterarm: Eiswasser statt Blut. Knappe Spiele? Kein Puls.',
+'Der Ein-Mann-Held':'Wie im Film: einer reißt das ganze Spiel an sich, der Rest ist Statist.',
+'Der Buzzer-Beater':'Im Basketball fällt der Siegwurf, während die Schlusssirene schon läuft. Hier entschied der allerletzte Spielzug, und auf der anderen Seite flog ein Handy durchs Zimmer.',
+'Die freie Fahrt':'Der Schwierigkeitsgrad für Leute, die nur die Story sehen wollen. Der Spielplan hat einen roten Teppich ausgerollt.',
+'Die sichere Bank':'Egal wie man die Spielpläne mischt, dieses Team landet in den Playoffs. Gesetzt, Digga, da gibt es nichts zu diskutieren.',
+'Der Riesentöter':'David gegen Goliath, mehrmals. Wer die Wochenbesten schlägt, darf sich ruhig ein bisschen feiern.',
+'Die Fanghände':'Was die Receiver einmal anfassen, kriegt man nur noch mit Lösungsmittel wieder ab.',
+'Klebehand-Kommissar':'Gollum lässt seinen „Schatz“ nicht los, nie, nimmer. Dieses Team den Ball auch nicht.',
+'Der Eiskalte':'In der Red Zone wird nicht gezögert. Ein Raubtier riecht Blut, dieses Team riecht die Endzone.',
+'Der Endzone-Sniper':'Legolas aus Herr der Ringe trifft alles, auch im Fallen und auf einem Olifanten. Diese Würfe in die Endzone auch.',
+'Der Vollstrecker':'Der Bluthund aus Game of Thrones kennt keine Gnade und keine halben Sachen. Steht der Ball vor der Endzone, wird er auch reingetragen.',
+'Der Überflieger':'Aura Farming: so tun, als wäre es ganz normal, plötzlich die Woche seines Lebens zu haben. Lässig Coolness-Punkte sammeln.',
+'Die Rakete':'Ein Spieler, eine Woche, ein Atompilz auf dem Scoreboard.',
+'Die Traumehe':'Spieler und Team, eine Liebesgeschichte. Den gibt man nicht mehr her, der gehört zur Familie.',
+'Der Fernschütze':'Ein Bein wie Megatron, der Anführer der Decepticons aus Transformers. Aus 50 Yards fragt der Kicker nur: „Ist das alles?“',
+'Der Scharfschütze':'Im Videospiel ist der Aimbot ein Cheat, der nie danebenschießt. Hier ist es der Kicker, und er ist leider völlig legal.',
+'Der Pick-Dieb':'Robin Hood nimmt den Reichen und behält es diesmal selbst. Die Quarterbacks der Liga haben die Bälle freiwillig hergegeben.',
+'Die Quarterback-Jäger':'Die Blindside ist die Seite, die der Quarterback nicht sieht. Genau von dort kommt diese Familie, und sie bringt keine Blumen mit.',
+'Die Eisernen':'Andere haben Zerrungen, diese Spieler haben einfach keine. Anders gebaut.',
+'Das Schachgehirn':'Die Aufstellung war so gut, dass die Bank nur Deko war. 200 IQ, mindestens.',
+'Das Uhrwerk':'Jede Woche fast dieselbe Punktzahl. Tempomat rein, zurücklehnen, gähnen.',
+'Der Ehrenmann':'Verliert, aber mit Stil und immer knapp. Ein Ehrenmann geht nicht unter, er sinkt elegant.',
+'Der Rohrkrepierer':'Online bestellt, sah auf dem Foto super aus, geliefert wurde dann ein Quarterback aus Pappe.',
+'Die Sackgasse':'Die Running Backs stehen im Plan, kommen aber nicht vom Fleck. Wie ein Zug, der laut Anzeige gleich kommt.',
+'Die Luftnummer':'Air Force One in schlecht. Die Receiver heben nicht ab, sie rollen höchstens.',
+'Das Phantom':'„Valar Morghulis“ heißt in Game of Thrones „Alle Menschen müssen sterben“. Die Tight Ends dieses Teams haben das sehr wörtlich genommen.',
+'Der Wackelfuß':'Kreisklasse-Kicker mit Premium-Namen, wie ein Handy mit „Pro Max“ hinten dran, das trotzdem nicht telefonieren kann.',
+'Das Scheunentor':'Die Defense hat die Türen aufgemacht und Kaffee angeboten. Jeder durfte rein, keiner musste klingeln.',
+'Der Draft King':'Am Draft-Abend die Krone aufgesetzt und sie die ganze Saison nicht mehr abgenommen.',
+'Der Draft Noob':'Draft-Abend mit Anfängerfehlern. Hat vermutlich nach Lieblingsfarbe gepickt.',
+'Der Fehlzünder':'Zweimal ausgeholt, zweimal nur Luft getroffen. Runde 1 und 2 waren zwei Luftlöcher.',
+'Der Griff ins Klo':'Draft wie eine Temu-Bestellung: viel zu früh zugeschlagen, und was ankam, sah nicht aus wie auf dem Bild.',
+'Die Handbremse':'Relaxo ist das Pokémon, das fast nur schläft und den Weg blockiert. Diese Offense hat auch die ganze Saison geschlafen.',
+'Der Fußabtreter der Liga':'Robb Stark wurde in Game of Thrones bei der Roten Hochzeit völlig überrumpelt. Diese Niederlage war genauso, nur ohne Musik.',
+'Der Kellerbesuch':'Ganz unten angekommen. Tiefer geht es nur noch mit Schaufel.',
+'Dauerparker auf dem Pannenstreifen':'Wie Cersei in Game of Thrones, nur Woche für Woche: der lange Gang der Schande, und alle schauen zu.',
+'Schwarze-Katzen-Beauftragter':'Wie die ESPN-Rubrik „C’mon Man!“ für die peinlichsten Szenen der Woche. Pech gehabt, wieder und wieder. Ach komm, Mann.',
+'Der Bye-Pechvogel':'Wenn deine Stars spielfrei hatten, hatten die Gegner ihre alle dabei. Das Universum mag dich nicht.',
+'Der Herzschmerz':'„Oh mein Gott, sie haben Kenny getötet!“ In South Park stirbt Kenny ständig, dieses Team in knappen Spielen auch.',
+'Um Haaresbreite':'Ein 31er ist ein Verräter. Ein eigener Spieler hat genau dann versagt, als es drauf ankam.',
+'Die Zielscheibe':'„It’s free real estate“: Gegnerische Spieler holen sich ihren Saisonbestwert ausgerechnet hier. Kostenlos, ohne Makler.',
+'Der Hindernislauf':'Der Spielplan war die höchste Schwierigkeitsstufe, ohne Speicherpunkt.',
+'Der Außenseiter':'In fast keiner Auslosung reicht es für die Playoffs. Ein hoffnungsloser Fall, aber ein sympathischer.',
+'Das Kanonenfutter':'NPCs sind die Figuren im Videospiel, die nur da sind, damit die Helden glänzen können. Gegen die Top-Teams war dieses Team genau das.',
+'Die Butterfinger-Fabrik':'Hände wie mit Butter eingerieben, und die Fabrik produziert im Akkord.',
+'Der Geschenkeverteiler':'Ein Gönnjamin gönnt allen etwas. Dieser Quarterback hat der gegnerischen Defense einen Ball nach dem anderen geschenkt.',
+'Das Streufeuer':'Augen zu, abdrücken und hoffen. Die Endzone wurde oft anvisiert und selten getroffen.',
+'Das Sneak-Opfer':'Der eigene Spieler macht die ganze Arbeit, und ein anderer kassiert den Touchdown. Klassisch verpetzt und abgezockt.',
+'Der Türöffner':'Doug Heffernan aus King of Queens fährt Pakete aus. Dieses Team liefert den Ball bis an die Haustür, und jemand anderes macht auf.',
+'Knapp vorbei':'Bis kurz vor der Endzone alles aufgebaut, und dann: nichts. Mehr Frust geht nicht.',
+'Der Tauchgang':'Missing in Action: Der Star war aufgestellt, aber irgendwie nicht da.',
+'Der Rückwärtsgang':'Minuspunkte, also mehr ausgegeben als auf dem Konto war. Dispo überzogen, die Bank ruft an.',
+'Die Achterbahn':'Dr. Jekyll und Mr. Hyde: eine Woche Gentleman, eine Woche Monster. Man weiß nie, wer zum Spiel kommt.',
+'Das Lazarett':'Der gelbe Schein vom Arzt, aber für den halben Kader. Das Team ist eher Wartezimmer als Mannschaft.',
+'Der Albtraum':'Jeder hat diesen einen Gegner-Spieler, der einen persönlich hasst. Hier ist es offiziell: eine Erzfeindschaft.',
+'Bank-Flüsterer':'Der Drache Smaug aus dem Hobbit liegt auf einem riesigen Goldschatz und macht nichts damit. Genau so viele Punkte lagen auf der Bank.',
+'Der Reue-Drop':'Entlassen, und dann blüht er bei jemand anderem auf. Wie der Ex, der plötzlich Sport macht.',
+'Der Münzwerfer':'„Halt mal mein Bier“ sagt man kurz bevor man etwas sehr Dummes tut. Diese Start-oder-Bank-Entscheidung war genau so ein Moment.',
+'Der Geisterfahrer':'Der Spieler war als Out gemeldet, hat sich einfach nicht mehr gemeldet, und stand trotzdem in der Startelf.',
+'Der Bye-Week-Blindflug':'Der Spieler hatte frei wie an einem Brückentag, stand aber trotzdem in der Startelf. Urlaubsplan nicht gelesen.',
+'So close, Bro':'Gimli ist ein Zwerg, und auch dieser Spieler kam immer ein kleines Stück zu kurz. Die Endzone war schon in Sichtweite.',
+'Sneaky Pete':'Kleinfinger aus Game of Thrones lässt andere die Arbeit machen und kassiert am Ende. „Chaos ist eine Leiter.“ Hier ist es eher eine 5-Yard-Linie.',
+'The Red Wedding':'Bei der Roten Hochzeit in Game of Thrones wurden die Gäste erst bewirtet und dann abgeschlachtet. Dieser Sieg war genauso höflich.',
+'Statthalter von Minas Morgul':'Minas Morgul ist die gruseligste Festung in Herr der Ringe, aber sie hält. So war dieser Sieg: hässlich, unheimlich und trotzdem gewonnen.',
+'Jon Snow':'Jon Snow wurde in Game of Thrones schon für tot erklärt und ist zurückgekommen. Dieses Team auch, aus dem Tabellenkeller bis in die Playoffs.',
+'Arthur Spooner':'Arthur Spooner aus King of Queens wohnt im Keller und beschwert sich trotzdem über alles. Dieses Team hat auch im Keller gewohnt, Woche für Woche.',
+'Kingslayer':'Jaime Lannister heißt in Game of Thrones Königsmörder, weil er den König getötet hat. Hier wird der Titelverteidiger gestürzt, zum ersten Mal in der Saison.',
+'Hot Potato':'Ein Spieler, der den Ball behandelt wie eine heiße Kartoffel: bloß nicht festhalten.',
+'Return to Sender':'Wie das Lied von Elvis: zurück an den Absender. Die Pässe kamen an und gingen gleich wieder.',
+'Fäustlinge':'Mit Fäustlingen fängt man Schneebälle, aber keine Footballs. Diese Receiver haben es trotzdem versucht.',
+'Drop It Like It’s Hot':'Der Song von Snoop Dogg war als Partyhit gedacht, nicht als Anleitung für Receiver.'};
+
 /* rankings over all ten teams: [column title, value per team, decimals, lower is better] */
 const wk=t=>G[t].map(g=>g.me.pts),mean=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
 const streak=(t,win)=>{let c=0,m=0;G[t].forEach(g=>{c=(g.me.pts>g.op.pts)===win?c+1:0;m=Math.max(m,c)});return m};
@@ -132,9 +221,9 @@ const rankTable=(r,hl,bad)=>{const s=r.low?1:-1;return `<table><tr><th>Platz</th
 function openSheet(title,body){const s=$('#sheet');s.innerHTML=`<div role="dialog" aria-modal="true" aria-label="${esc(title)}"><button data-close style="float:right" aria-label="Schließen">✕</button><h2>${esc(title)}</h2>${body}</div>`;s.hidden=false;decorate()}
 function closeSheet(){$('#sheet').hidden=true}
 function openAward(i){const a=D.awards[i];S.hl=a.team;const has=rankOf(a.title)||SL[a.title],kz=kzOf(a.title);
-if(kz){openSheet(nick(a.title),`<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p><button class="on" data-kz="${kz}" style="width:100%">Details: alle Teams und Einzelfälle →</button>`);return}
+if(kz){openSheet(nick(a.title),`${NAMEWHY[a.title]?`<p class="nwhy">${NAMEWHY[a.title]}</p>`:''}<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p><button class="on" data-kz="${kz}" style="width:100%">Details: alle Teams und Einzelfälle →</button>`);return}
 const plid=PRANK[a.title]&&((D.pk||{})[PRANK[a.title][0]]||[]).find(x=>x[2]===a.team)?.[1];
-openSheet(nick(a.title),`<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p>${PRANK[a.title]?`<button class="on" data-prank="${esc(a.title)}" style="width:100%;margin-bottom:8px">Zur Rangliste →</button>`:''}${plid?`<button class="on" data-pl="${plid}" style="width:100%">Zum Spieler →</button>`:a.title==='Fäustlinge'?`<button class="on" data-stat="cqall" style="width:100%">Alle 10 Teams →</button>`:has?`<button class="on" data-to="${i}" style="width:100%">Zur Rangliste →</button>`:`<button class="on" data-go="wochen" style="width:100%" onclick="S.week=7">Zu Woche 8 →</button>`}`)}
+openSheet(nick(a.title),`${NAMEWHY[a.title]?`<p class="nwhy">${NAMEWHY[a.title]}</p>`:''}<p class="row">${lg(a.team,44)}<span><b>${esc(N[a.team])}</b><br><span class="${a.bad?'o':'g'}">${esc(a.why)}</span></span></p><p>${EXPL[a.title]||''}</p>${PRANK[a.title]?`<button class="on" data-prank="${esc(a.title)}" style="width:100%;margin-bottom:8px">Zur Rangliste →</button>`:''}${plid?`<button class="on" data-pl="${plid}" style="width:100%">Zum Spieler →</button>`:a.title==='Fäustlinge'?`<button class="on" data-stat="cqall" style="width:100%">Alle 10 Teams →</button>`:has?`<button class="on" data-to="${i}" style="width:100%">Zur Rangliste →</button>`:`<button class="on" data-go="wochen" style="width:100%" onclick="S.week=7">Zu Woche 8 →</button>`}`)}
 function toTable(i){const a=D.awards[i];closeSheet();mark();const k=statOf(a.title),z=kzOf(a.title)||(k&&kzFor(k));if(z){S.kz=z;S.kv='team';S.kzt=a.team;view='kz'}else if(k){S.stat=k;view='stat'}else{S.slide=SL[a.title];view='slide'}render(true)}
 const slideHelp={tabelle:'Endstand: Bilanz aus Siegen und Niederlagen, eigene Punkte und Punkte der Gegner. Platz 1 bis 6 kommen in die Playoffs.',glueck:'Spielplan-Glück: echte Siege minus erwartete Siege. Erwartet ist, wie oft deine Wochenpunkte im Schnitt gegen alle anderen gereicht hätten.',gluecks2:'Glückssieg: gewonnen mit unterdurchschnittlichen Punkten. Pechniederlage: verloren trotz starker Punkte.',knapp:'Alle Duelle mit weniger als 10 Punkten Abstand.',haette:'Duelle, die an einem einzigen Spieler hingen, verglichen mit seinem Saisonschnitt.',fumble:'Duelle, die ohne die Fumbles (verlorene Bälle) anders ausgegangen wären.',konto:'Vier Arten von Glück, jeweils in Siegen gemessen und gleich gewichtet. Plus heißt Glück, Minus heißt Pech.',tausch:'Was passiert, wenn zwei Teams ihre Spielpläne tauschen.',auslosung:'Eine alternative Verteilung der Spielpläne, bei gleichen Wochenpunkten.',serien:'Längste Serien und häufigste Wochenbeste oder -letzte.',wochen:'Das punktbeste und das punktschwächste Team jeder Woche.',positionen:'Pro Position das beste und das schwächste Team.',einzel:'Die höchste und die niedrigste Punktzahl eines einzelnen Starters.'};
 function openHelp(id){const s=D.slides.find(s=>s.id===id),d=document.createElement('div');d.innerHTML=s.b;const note=[...d.querySelectorAll('.src,.intro,.after')].map(e=>e.textContent).join(' ');openSheet(s.h,`<p>${esc(slideHelp[id]||'')}</p><p>${esc(note)}</p><p class="mut">Neongrün = gut, Neonorange = schlecht. Die Platzkästchen laufen von Grün (Platz 1) bis Rot (Platz 10).</p>`)}
