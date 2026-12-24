@@ -1343,8 +1343,10 @@ function closeFind(){const d=$('#find');if(d)d.remove()}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeFind()});
 (()=>{return;const b=document.createElement('button');b.id='fab';b.type='button';b.setAttribute('aria-label','Suchen');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';b.onclick=openFind;$('#top .tin').append(b)})();
 addEventListener('hashchange',start);start();
-/* Startbild: Logo mit Glanzstreifen, nur beim ersten Öffnen pro Sitzung, nicht beim Saisonwechsel (#y), antippen überspringt, ohne Animation bei „Bewegung reduzieren“ */
-(()=>{let ss=null;try{ss=sessionStorage.getItem('pl-sess')}catch(e){}if(ss||location.hash==='#y'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+/* Startbild: Logo mit Glanzstreifen bei jedem Öffnen der App, nicht beim Wechsel zwischen den Saisonseiten (Link oder Zurück von einer eigenen Seite, Neuladen zeigt es wieder), antippen überspringt, ohne Animation bei „Bewegung reduzieren“ */
+(()=>{let nav='',inner=false;try{nav=(performance.getEntriesByType('navigation')[0]||{}).type||''}catch(e){}
+try{const r=new URL(document.referrer),dir=p=>p.replace(/[^/]*$/,'');inner=r.origin===location.origin&&dir(r.pathname)===dir(location.pathname)}catch(e){}
+if((inner&&nav!=='reload')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const d=document.createElement('div');d.id='splash';d.setAttribute('aria-hidden','true');const L=D.logos[10];
 d.innerHTML=`<div class="spw"><img src="${L}" alt=""><i style="-webkit-mask-image:url(${L});mask-image:url(${L})"></i></div>`;document.body.append(d);
 const end=()=>{if(!d.isConnected)return;d.classList.add('out');setTimeout(()=>d.remove(),320)};d.addEventListener('click',end);setTimeout(end,1500)})();
