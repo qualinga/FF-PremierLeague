@@ -171,8 +171,8 @@ def compute(d, extra=None):
              lambda v: f"Schwächste erste zwei Picks: {f(v)} Punkte")
         wk = {(t, w): sum(S.pts(p["id"], w) for p in draft if p["t"] == t) for t in T for w in range(WEEKS)}
         hi = max(wk.values()); lo = min(wk.values())
-        for title, v, bad, txt in (("Die Sternstunde", hi, False, "Draft-Picks in Woche {w}: {v} Punkte"),
-                                   ("Der Stromausfall", lo, True, "Draft-Picks in Woche {w}: nur {v} Punkte")):
+        # "Der Stromausfall" (Funkloch, schwächste Draft-Woche) ist seit 23.12.2026 kein Award mehr (Chris), die Kennzahl bleibt
+        for title, v, bad, txt in (("Die Sternstunde", hi, False, "Draft-Picks in Woche {w}: {v} Punkte"),):
             hits = [(t, w) for (t, w), x in wk.items() if round(x, 1) == round(v, 1)]
             add(title, C_DRAFT, bad, [t for t, _ in hits],
                 lambda t, hits=hits, v=v, txt=txt: txt.format(w=next(w for x, w in hits if x == t) + 1, v=f(v, 0) if v >= 100 else f(v)))

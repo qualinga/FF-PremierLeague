@@ -201,7 +201,7 @@ def catalog(d, extra=None, ev=None):
            {t: r1(dw[t, dhi[t]]) for t in T}, ("Die Sternstunde", None), pair="draft_wk_lo", rel=["folie:draftwochen"], agg="max",
            cols=["Spieler", "Punkte"], b={t: [[f"Woche {wk(dhi[t])}", ""]] + wrow(t, dhi[t]) for t in T})
         kz("draft_wk_lo", "Schwächste Woche der Draft-Picks", G_DRAFT, "Die schwächste Woche aller 15 Draft-Picks zusammen.", "max",
-           {t: r1(dw[t, dlo[t]]) for t in T}, (None, "Der Stromausfall"), pair="draft_wk_hi", rel=["folie:draftwochen"], agg="min",
+           {t: r1(dw[t, dlo[t]]) for t in T}, (None, None), pair="draft_wk_hi", rel=["folie:draftwochen"], agg="min",
            cols=["Spieler", "Punkte"], b={t: [[f"Woche {wk(dlo[t])}", ""]] + wrow(t, dlo[t]) for t in T})
         reach = {t: [] for t in T}
         for p in draft:
@@ -860,7 +860,7 @@ TEXT = {
     "ezq": ("Quote der Würfe in die Endzone", "Anteil der Würfe in die Endzone, die zum Touchdown wurden.", "{v} der Würfe in die Endzone wurden zum Touchdown"),
     "stopnotd": ("Gestoppt, und kein Touchdown kam", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und danach kam in diesem Angriff gar kein Touchdown mehr.", "{v}-mal kurz vor der Endzone gestoppt, ohne dass danach noch ein Touchdown kam"),
     "sneak": ("Gestoppt, und ein anderer holte den Touchdown", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach irgendein Spieler außerhalb der eigenen Startelf: Bank, Free Agent oder Starter eines anderen Teams.", "{v}-mal kurz vor der Endzone gestoppt, und ein anderer holte den Touchdown"),
-    "robbed": ("Touchdowns geklaut bekommen", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach ein Starter eines anderen Teams. Das Spiegelbild von Sneaky Pete.", "{v} Touchdowns von Startern anderer Teams geklaut bekommen"),
+    "robbed": ("Touchdowns geklaut bekommen", "Ein Starter wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach ein Starter eines anderen Teams. Das Spiegelbild von Littlefinger.", "{v} Touchdowns von Startern anderer Teams geklaut bekommen"),
     "steal": ("Touchdowns geklaut", "Ein Starter eines anderen Teams wurde in den letzten 5 Yards vor der Endzone gestoppt, und den Touchdown machte danach ein eigener Starter. Pro Angriff höchstens einmal.", "{v} Touchdowns bei anderen Teams geklaut"),
     "catchq": ("Catch-Quote", "Wie viele Anspiele die gestarteten Running Backs, Wide Receiver und Tight Ends gefangen haben.", "{v} der Anspiele gefangen"),
     "over": ("Spiel weit über dem eigenen Schnitt", "Der größte Vorsprung eines Starters vor seinem Saisonschnitt (Schnitt ohne dieses Spiel).", "Ein Starter lag {v} Punkte über seinem Schnitt"),

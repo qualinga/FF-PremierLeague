@@ -331,7 +331,7 @@ def luck(S, X):
     order = sorted(S.T, key=lambda t: (-l3[t], -len(cw[t])))
     b = cols("Ice In My Veins", [card(S.n(t), f"{len(cw[t])}–{len(cl[t])}", (f"Gewonnen: {det(t, cw[t])}." if cw[t] else "Kein knapper Sieg.") +
                                       (f" Verloren: {det(t, cl[t])}." if cl[t] else ""), "g") for t in order[:2]],
-             "Heartbreak Hotel", [card(S.n(t), f"{len(cw[t])}–{len(cl[t])}", (f"Verloren: {det(t, cl[t])}." if cl[t] else "Keine knappe Niederlage.") +
+             "Kenny", [card(S.n(t), f"{len(cw[t])}–{len(cl[t])}", (f"Verloren: {det(t, cl[t])}." if cl[t] else "Keine knappe Niederlage.") +
                                        (f" Gewonnen: {det(t, cw[t])}." if cw[t] else ""), "o") for t in order[::-1][:2]])
     out.append(slide("knapp", "Glück & Pech", "Knappe Spiele", "Entschieden mit weniger als 10 Punkten", b + "\n" + src("Knapp = weniger als 10 Punkte Unterschied.")))
 
@@ -642,7 +642,7 @@ def series(S):
          tile("Elite", f"{mk}×", "Wochenbester: " + names(t for t in S.T if kc[t] == mk)) + "\n" +
          tile("Trash", de(oa[hi_o]), f"Ø Gegnerpunkte, Ligahöchstwert: {S.n(hi_o)}") + "\n" +
          tile("Elite", de(oa[lo_o], 2), f"Ø Gegnerpunkte, Ligabestwert: {S.n(lo_o)}") + "\n</div>")
-    out = [slide("serien", "Serien & Wochen", "Serien", "On Fire & Gottlose Serie", b)]
+    out = [slide("serien", "Serien & Wochen", "Serien", "Forrest Gump & Walk of Shame", b)]
     body = [tr([w + 1, td(S.n(king[w]), "g"), de(S.pts[king[w]][w], 2), S.n(S.opp[king[w]][w]), td(S.n(cell[w]), "b"), de(S.pts[cell[w]][w], 2), S.n(S.opp[cell[w]][w])])
             for w in range(WEEKS)]
     out.append(slide("wochen", "Serien & Wochen", "Wochenbeste und Wochenletzte", "Alle 14 Wochen",
@@ -837,11 +837,11 @@ def players(S, X):
             res = td("trotzdem gewonnen" if S.win[t][w] else "trotzdem verloren", "" if S.win[t][w] == up else ("b" if up else ""))
         return tr([S.n(t), S.pn(i), w + 1, td(de(S.pw(i, w)), "g" if up else "b"), de(a), f"{S.n(o)} {S.score(t, w)}", res])
     up = sorted(perf, key=lambda x: -x[0])[:6]
-    out.append(slide("ueber", "Spieler", "Beast Mode", "Der Spieler, der sich selbst übertraf",
+    out.append(slide("ueber", "Spieler", "Aura Farming", "Der Spieler, der sich selbst übertraf",
                      table(th("Team", "Spieler", "Woche", "Punkte", "Sonst Ø", "Gegner und Ergebnis", "Folge"), [row(t, i, w, True) for _, t, i, w in up], "small") + "\n" +
                      src("Größter Abstand zum eigenen Schnitt (ohne die Woche selbst). „Ohne Ausreißer“: der Spieler hätte nur seinen Schnitt gebracht.")))
     down = sorted([x for x in perf if S.avg(x[2], x[3]) >= 12], key=lambda x: x[0])[:6]
-    out.append(slide("unter", "Spieler", "Ghost Mode", "Der Spieler, der komplett abtauchte",
+    out.append(slide("unter", "Spieler", "MIA", "Der Spieler, der komplett abtauchte",
                      table(th("Team", "Spieler", "Woche", "Punkte", "Sonst Ø", "Gegner und Ergebnis", "Folge"), [row(t, i, w, False) for _, t, i, w in down], "small") + "\n" +
                      src("Größter Abstand unter dem eigenen Schnitt (Starter mit Ø ab 12).")))
     neg = sorted([(S.pw(i, w), t, i, w) for t in S.T for w in range(WEEKS) for i in S.starters(t, w) if S.pw(i, w) < 0])

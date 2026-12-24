@@ -71,7 +71,7 @@ const EXPL={
 'Die Butterfinger-Fabrik':'Meiste Fumbles in der Startelf.',
 'Der Geschenkeverteiler':'Meiste Interceptions der eigenen Quarterbacks.',
 'Das Streufeuer':'Kleinster Anteil der Endzonen-Würfe, die zum Touchdown wurden.',
-'Das Sneak-Opfer':'Das Spiegelbild von Sneaky Pete: Ein eigener Starter wird in den letzten 5 Yards gestoppt, und ein Starter eines anderen Teams holt sich im selben Drive den Touchdown. Den Award bekommt das Team, dem das am häufigsten passiert ist, Woche 1 bis 14.',
+'Das Sneak-Opfer':'Das Spiegelbild von Littlefinger: Ein eigener Starter wird in den letzten 5 Yards gestoppt, und ein Starter eines anderen Teams holt sich im selben Drive den Touchdown. Den Award bekommt das Team, dem das am häufigsten passiert ist, Woche 1 bis 14.',
 'Der Türöffner':'Ein eigener Starter wird in den letzten 5 Yards gestoppt, und den Touchdown macht irgendein anderer: Bank, Free Agent oder Starter eines anderen Teams. Den Award bekommt das Team, dem das am häufigsten passiert ist, Woche 1 bis 14.',
 'Knapp vorbei':'Meiste Drives, in denen ein Starter in den letzten 5 Yards gestoppt wurde und danach kein Touchdown mehr fiel.',
 'Der Tauchgang':'Größter Absturz eines Starters im Vergleich zu seinem eigenen Schnitt (ohne diese Woche). Zählt nur bei Spielern mit mindestens 12 Punkten im Schnitt.',
