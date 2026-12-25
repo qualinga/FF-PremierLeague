@@ -93,7 +93,7 @@ def rank_table(d):
 
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
 # Saisonrückblick (Story je Team) liegt in eigenen Dateien
-template = template.replace("/*RUECKBLICK-CSS*/", read("rueckblick.css"), 1).replace("/*RUECKBLICK*/", read("rueckblick.js"), 1)
+template = template.replace("/*RUECKBLICK-CSS*/", read("rueckblick.css"), 1).replace("/*RUECKBLICK*/", read("rueckblick.js"), 1).replace("/*STARTRING*/", read("startring.js"), 1)
 template = template.replace("/*REKORD-CSS*/", read("rekord.css"), 1).replace("/*REKORD*/", read("rekord.js"), 1)
 data = {}
 POEV = {f.stem.split("-")[2]: json.loads(f.read_text(encoding="utf-8")) for f in sorted((root / "src").glob("po-events-*.json"))}
