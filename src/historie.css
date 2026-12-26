@@ -1,0 +1,16 @@
+/* Ewige Tabelle, Kryptonit und Bilanz (historie.js). Farben: Gold = eigene Punkte, Türkis = Gegnerpunkte */
+.ew{--own:#E3BC63;--opp:#5BC8E0;padding:10px 12px;border-left:5px solid var(--t);background:linear-gradient(90deg,color-mix(in srgb,var(--t) 26%,#0E3550),#ffffff08 75%)}
+.ew-h{display:flex;align-items:center;gap:9px}.ew-h>.lg{margin:0}.ew-n{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.ew-n>*{display:block}.ew-n b{font-size:14px}.ew-n .mut{color:#D5DEE2}
+.ew-v{flex:none;text-align:right;line-height:1.2}.ew-v>*{display:block}.ew-v small{font-size:12px;font-weight:700}.ew-v b{font:800 20px/1.15 Bricolage,sans-serif;white-space:nowrap}.ew-v span{font-size:12.5px;white-space:nowrap}
+.ew .c-own{color:var(--own)}.ew .c-opp{color:var(--opp)}
+.ew-f{margin-top:8px;padding-top:6px;border-top:1px solid #ffffff24;font-size:13px}.ew-f>div{display:grid;grid-template-columns:1fr auto 74px;gap:8px;padding:2px 0;align-items:baseline}.ew-f>div>:not(:first-child){text-align:right;white-space:nowrap}
+.ew-2{display:flex!important;flex-wrap:wrap;gap:2px 16px!important}
+.ew.mine,.krc.mine{outline:2px solid #D2A346;outline-offset:-1px}
+.rel{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid #ffffff40;font-size:12px;font-weight:600;line-height:1.4;color:#F2F0E4;margin:3px 4px 0 0}.rel.me{background:#D2A346;border-color:#D2A346;color:#04263A}
+.krc{cursor:pointer;margin-bottom:10px}.krc-h{display:flex;align-items:center;gap:10px;margin-bottom:2px}.krc-h>.lg{margin:0}.krc-h>span{flex:1;min-width:0;overflow-wrap:anywhere}.krc-h b{display:block;line-height:1.25}
+.krc .go{margin:8px 0 0;color:#D2A346;font-size:13px;font-weight:600}
+.kr-g{font:800 18px/1.2 Bricolage,sans-serif;margin:18px 0 8px}
+.kr-w{flex:none;font-weight:800;white-space:nowrap}
+.peek3{border:1px dashed #ffffff55;border-radius:14px;padding:8px 12px;margin:0 0 10px;font-size:13px}.peek3 .linkbtn{padding:4px 0;margin-right:16px;text-align:left}
+.ew-c .chips{margin:0 0 2px;padding-bottom:6px}.ew-c{margin-top:4px}.ew-c+.mut{margin-bottom:0}
+@media(max-width:340px){.stat.tiles6>div{padding-left:4px;padding-right:4px}}

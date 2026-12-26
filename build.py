@@ -51,12 +51,18 @@ every["po"] = PO
 # Anteil der Playoffs an der Ewigen Tabelle (nur entschiedene Spiele, auch Flöten-Bowl)
 for y, rows in every["years"].items():
     for r in rows:
-        r.update(pw=0, pl=0, ppf=0, ppa=0)
-    for _, a, b, x, z, *_ in playoffstats.games(PO.get(y)):
+        r.update(pw=0, pl=0, ppf=0, ppa=0, pall=0, pvs=0)
+    played = {}  # Punkte aller Teams, die in der Woche ein entschiedenes Playoff-Spiel hatten (ohne Freilos)
+    for wk, a, b, x, z, *_ in playoffstats.games(PO.get(y)):
+        played.setdefault(wk, {}).update({a: x, b: z})
         for t, m, o in ((a, x, z), (b, z, x)):
             rows[t]["pw" if m > o else "pl"] += 1
             rows[t]["ppf"] = round(rows[t]["ppf"] + m, 2)
             rows[t]["ppa"] = round(rows[t]["ppa"] + o, 2)
+    for pts in played.values():  # „Gegen alle“ in den Playoffs: pall Siege aus pvs Vergleichen
+        for t, m in pts.items():
+            rows[t]["pall"] += sum(v < m for o, v in pts.items() if o != t)
+            rows[t]["pvs"] += len(pts) - 1
 # Direkte Duelle aller Jahre (Regular Season und Playoffs, auch Flöten-Bowl): h2h[a][b] = [Siege von a gegen b, Niederlagen, davon Playoffs: Siege, Niederlagen]
 h2h = [[[0, 0, 0, 0] for _ in now["names"]] for _ in now["names"]]
 def duel(a, b, x, y, po=False):
@@ -75,6 +81,9 @@ for y, (_, src) in sorted(pages.items()):
     for _, a, b, x, z, *_ in playoffstats.games(PO.get(y)):  # erst, wenn das Spiel entschieden ist
         duel(a, b, x, z, True)
 every["h2h"] = h2h
+# Einzelne Duelle der Regular Season je Jahr für die Bilanz-Seite: [Woche, Team A, Team B, Punkte A, Punkte B]
+every["duels"] = {y: [[w, a["t"], b["t"], a["pts"], b["pts"]] for w, week in enumerate(json.loads(read(src))["weeks"], 1) for a, b in week]
+                  for y, (_, src) in pages.items()}
 every["then"] = {y: json.loads(read(src))["names"] for y, (_, src) in pages.items()}  # Teamnamen der Saison (Historie)
 
 
@@ -94,6 +103,7 @@ def rank_table(d):
 template = read("template.html").replace("/*FONTS*/", read("fonts.css"), 1).replace("/*INFO*/", read("info.js"))
 # Saisonrückblick (Story je Team) liegt in eigenen Dateien
 template = template.replace("/*RUECKBLICK-CSS*/", read("rueckblick.css"), 1).replace("/*RUECKBLICK*/", read("rueckblick.js"), 1).replace("/*STARTRING*/", read("startring.js"), 1)
+template = template.replace("/*HISTORIE-CSS*/", read("historie.css"), 1).replace("/*HISTORIE*/", read("historie.js"), 1)
 template = template.replace("/*REKORD-CSS*/", read("rekord.css"), 1).replace("/*REKORD*/", read("rekord.js"), 1)
 data = {}
 POEV = {f.stem.split("-")[2]: json.loads(f.read_text(encoding="utf-8")) for f in sorted((root / "src").glob("po-events-*.json"))}

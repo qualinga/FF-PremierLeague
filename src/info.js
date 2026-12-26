@@ -113,7 +113,7 @@ const NAMEWHY={
 'Die sichere Bank':'Egal wie man die Spielpläne mischt, dieses Team landet in den Playoffs. Gesetzt, Digga, da gibt es nichts zu diskutieren.',
 'Der Riesentöter':'David gegen Goliath, mehrmals. Wer die Wochenbesten schlägt, darf sich ruhig ein bisschen feiern.',
 'Die Fanghände':'Was die Receiver einmal anfassen, kriegt man nur noch mit Lösungsmittel wieder ab.',
-'Klebehand-Kommissar':'Gollum lässt seinen „Schatz“ nicht los, nie, nimmer. Dieses Team den Ball auch nicht.',
+'Klebehand-Kommissar':'Hold the door! Hold the ball! Hold the ball! … Hodor.',
 'Der Eiskalte':'In der Red Zone wird nicht gezögert. Ein Raubtier riecht Blut, dieses Team riecht die Endzone.',
 'Der Endzone-Sniper':'Legolas aus Herr der Ringe trifft alles, auch im Fallen und auf einem Olifanten. Diese Würfe in die Endzone auch.',
 'Der Vollstrecker':'Der Bluthund aus Game of Thrones kennt keine Gnade und keine halben Sachen. Steht der Ball vor der Endzone, wird er auch reingetragen.',

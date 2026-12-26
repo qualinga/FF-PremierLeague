@@ -7,17 +7,12 @@ const RKY=()=>Object.keys(ALL.pages).sort(),rkSpan=ys=>ys.length<2?String(ys[0]|
 const rkName=(y,t)=>{const c=coachOf(String(y),t);return ((ALL.then||{})[y]||ALL.names)[t]+(c?` (${c})`:'')};
 /* Welche Kennzahl einer Saison steckt hinter welchem Rekord; Bilanz-Werte stehen in der Ewigen Tabelle */
 const RKKZ={wk_hi:'hi',wk_lo:'lo',gap_max:'win',streak_w:'streak_w',streak_l:'streak_l',single_hi:'one',single_lo:'bad',waiver:'waiver',redrop:'redrop',coin:'coin',star:'star'},RKEW={wins:'w',pts:'pf',pa:'pa',allplay:'all'};
-/* In eine andere Saison springen: gleiche Seite direkt, sonst die Seite des Jahres. Der Zurück-Pfeil führt wieder ins Rekordbuch. */
+/* In eine andere Saison springen: gleiche Seite direkt, sonst die Seite des Jahres. Der Zurück-Pfeil führt wieder dahin (hop in historie.js). */
 const rkApply=h=>{let m;if(m=h.match(/^m(\d+)-(\d+)-(\d+)$/)){S.mt=`${m[1]},${m[2]},${m[3]}`;view='match';return true}
 if((m=h.match(/^kz-(\w+)-(\d+)$/))&&KZ[m[1]]){S.kz=m[1];S.kv='team';S.kzt=+m[2];view='kz';return true}
 if(m=h.match(/^po-(\d+)-(\d+)-(\d+)$/)){const i=PO.findIndex(g=>g.wk.includes(+m[1])&&[g.a,g.b].includes(+m[2])&&[g.a,g.b].includes(+m[3]));if(i<0)return false;S.mt='p'+i;view='match';return true}
 if(m=h.match(/^s(\d+)$/)){me=+m[1];S.team='Spiele';view='team';return true}return false};
-const rkState=()=>({view,rt:S.rt,ro:S.ro,ra:S.ra,rx:S.rx,rm:S.rm,ry:S.ry,ph:PH,y:scrollY});
-function rkGo(y,h){if(String(y)===YEAR){if(rkApply(h))render(true);return}try{sessionStorage.setItem('pl-rk',JSON.stringify(rkState()))}catch(e){}location.href=ALL.pages[y]+'#'+h}
-/* Aufruf mit Sprungziel (von start): erst das Rekordbuch als vorherige Seite merken, dann das Ziel zeigen */
-function rkStart(h){if(!/^(m\d+-\d+-\d+|po-\d+-\d+-\d+|kz-\w+-\d+|s\d+)$/.test(h))return false;let o={view:'rekord'};try{o=JSON.parse(sessionStorage.getItem('pl-rk'))||o}catch(e){}
-const {view:v,y,ph,...s}=o,keep={view,me};view=V[v]?v:'rekord';if(PHN[ph])PH=ph;const prev={view,me,S:JSON.stringify({...S,...s}),y:y||0};
-if(!rkApply(h)){view='rekord';me=keep.me;return true}cur=prev;return true}
+const rkGo=(y,h)=>hop(y,h);
 const rkVal=(v,d)=>f(v,d);
 /* Phase: Gesamt (Playoffs zählen mit), nur Regular Season oder nur Playoffs. Eine Wahl gilt für Rekordbuch, Ewige Tabelle und Kryptonit. */
 let PH='all';const PHN={all:'Gesamt',reg:'Regular Season',po:'Playoffs'};
